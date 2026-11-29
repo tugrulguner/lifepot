@@ -323,6 +323,9 @@ function World({ foodControl, state, selected, followed, focusedSpecies, onInspe
   const [target, setTarget] = useState<FollowTarget | null>(null);
   const [releasedNotice, setReleasedNotice] = useState("");
   const foodTracking = foodControl?.active ?? false;
+  useEffect(() => {
+    if (foodTracking) ref.current?.focus({ preventScroll: true });
+  }, [foodTracking]);
   const foodSelection = foodControl?.pin ?? null;
   const currentFood = foodSelection ? state.resources[foodSelection.index] : null;
   const foodDelta = foodSelection && currentFood !== null ? currentFood - foodSelection.food : null;

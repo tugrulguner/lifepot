@@ -8,6 +8,15 @@ for (const width of [390, 1280]) test(`track one food cell across generations at
   await expect(toggle).toBeVisible(); await expect(page.getByRole('button',{name:'Track food patch'})).not.toHaveAttribute('aria-pressed','true'); await toggle.click();
   await expect(page.getByRole('note',{name:'Habitat readout'}).getByText(/Click a food cell, or use arrow keys and Enter to select/)).toBeVisible();
   const board=page.locator('canvas.life-canvas').first();
+  // Start again via keyboard. Do not target the board with locator.press():
+  // that would focus it for the player and mask a broken focus handoff.
+  await toggle.click();
+  await toggle.press('Enter');
+  await expect(board).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Enter');
+  await expect(toggle).toHaveAttribute('aria-pressed','true');
+  await expect(page.getByRole('note',{name:'Habitat readout'}).getByLabel('Tracked food patch')).toBeVisible();
   const box=await board.boundingBox(); if (!box) throw Error('Missing board');
   await board.click({position:{x:box.width/2+1,y:box.height/2+1}});
   const reading=page.getByRole('note',{name:'Habitat readout'}).getByLabel('Tracked food patch');
