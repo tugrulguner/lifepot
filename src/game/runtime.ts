@@ -1,5 +1,5 @@
 import { sha256 } from "@noble/hashes/sha2.js";
-import { DEFAULT_GENERATIONS, stepSimulation, supportsHabitatFeatures, type SimulationState } from "./world";
+import { DEFAULT_GENERATIONS, stepSimulation, supportsHabitatFeatures, type ResourceStepObserver, type SimulationState } from "./world";
 import { applyRulePatch } from "./rules";
 import { advanceFixedHabitat, assertFixedHabitat } from "./fixed-habitat";
 import {
@@ -180,10 +180,11 @@ export function stepWithPlayerEvents(
   state: SimulationState,
   ledger: readonly EvolutionDecision[],
   input: readonly AcceptedPlayerEvent[],
+  resourceObserver?: { cell: number; observe: ResourceStepObserver },
 ): SimulationState {
   if (state.fixedHabitat && (input.length || ledger.length))
     throw new Error("Fixed habitats do not accept player events or adaptive ledgers");
-  if (!input.length) return stepSimulation(state, activeDecisionForGeneration(ledger, state.generation), ledger);
+  if (!input.length) return stepSimulation(state, activeDecisionForGeneration(ledger, state.generation), ledger, undefined, resourceObserver);
   const events = validatePlayerEvents(input);
   if (!supportsHabitatFeatures(state.engineVersion) || events.length + ledger.length > 8)
     throw new Error("Invalid player event engine or shared budget");
@@ -233,6 +234,7 @@ export function stepWithPlayerEvents(
     active
       ? { pressure: active.proposal.pressure, power: intensity === "low" ? 0.45 : intensity === "medium" ? 0.8 : 1.2 }
       : undefined,
+    resourceObserver,
   );
 }
 export function advanceUntilDecisionTrigger(
@@ -241,19 +243,20 @@ export function advanceUntilDecisionTrigger(
   maxSteps: number,
   onStep?: (state: SimulationState) => void,
   playerEvents: readonly AcceptedPlayerEvent[] = [],
+  resourceObserver?: { cell: number; observe: ResourceStepObserver },
 ): SimulationState {
   if (state.fixedHabitat !== undefined) {
     assertFixedHabitat(state);
     if (ledger.length || playerEvents.length)
       throw new Error("Fixed habitats do not accept adaptive ledgers or player events");
-    return advanceFixedHabitat(state, Math.max(0, Math.floor(maxSteps)), onStep);
+    return advanceFixedHabitat(state, Math.max(0, Math.floor(maxSteps)), onStep, resourceObserver);
   }
   let next = state;
   for (let i = 0; i < Math.max(0, Math.floor(maxSteps)) && next.outcome === "running"; i++) {
     const past = ledger.filter((d) => d.generation <= next.generation),
       trigger = detectDecisionTriggerForRun(next, past, playerEvents);
     if (trigger && !past.some((d) => d.generation === next.generation)) break;
-    next = stepWithPlayerEvents(next, past, playerEvents);
+    next = stepWithPlayerEvents(next, past, playerEvents, resourceObserver);
     onStep?.(next);
   }
   return next;

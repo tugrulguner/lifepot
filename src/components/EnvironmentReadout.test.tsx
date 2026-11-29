@@ -5,6 +5,8 @@ import { afterEach, expect, it } from 'vitest';
 import { createSimulation } from '@/game/world';
 import { defaultConfig } from '@/game/setup';
 import { EnvironmentReadout } from './EnvironmentReadout';
+import { accumulateResourceFlow } from '@/game/resource-flow-interval';
+
 afterEach(cleanup);
 it('compares recorded food at stable boundaries, including the final partial interval', () => {
   const state = createSimulation({ seed: 7, config: defaultConfig() });
@@ -36,4 +38,16 @@ it('compares recorded food at stable boundaries, including the final partial int
   state.history = [];
   rerender(<EnvironmentReadout state={state} showHazards={false}/>);
   expect(note).toHaveTextContent('Waiting for two recorded food measurements');
+});
+it('accumulates complete contiguous selected-cell intervals without retaining per-generation rows', () => {
+ const state=createSimulation({seed:3,config:defaultConfig()}); state.generation=12;
+ const trackFood={active:true,selection:{index:0,generation:0,food:10},current:10,delta:0,toggle:()=>{}};
+ let interval: import('@/game/resource-flow-interval').ResourceFlowInterval | null = null;
+ for(let generation=1;generation<=12;generation++) interval=accumulateResourceFlow(interval,{cell:0,generation,before:10,after:10,categories:{regrowth:2,basalConsumption:-1},cappedStockRemoval:generation===12?1:0,unrealizedGrowth:5,netWrites:0,reconciled:true});
+ const {rerender}=render(<EnvironmentReadout state={state} showHazards={false} trackFood={trackFood} accounting={interval}/>);
+ expect(screen.getByLabelText('Food since selection')).toHaveTextContent('Food since selection, Gen 0–12: grew 24.0, eaten 12.0, cap removed 1.0 units.');
+ expect(screen.getByText('Unused growth blocked by the cap is excluded from this balance.')).toBeInTheDocument();
+ const gap=accumulateResourceFlow(interval,{cell:0,generation:14,before:10,after:11,categories:{regrowth:1,basalConsumption:0},cappedStockRemoval:0,unrealizedGrowth:0,netWrites:1,reconciled:true});
+ rerender(<EnvironmentReadout state={{...state,generation:14} as typeof state} showHazards={false} trackFood={trackFood} accounting={gap}/>);
+ expect(screen.getByLabelText('Food since selection')).toHaveTextContent('Gen 13–14: grew 1.0, eaten 0.0 units.');
 });

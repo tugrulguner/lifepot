@@ -22,6 +22,11 @@ for (const width of [390, 1280]) test(`track one food cell across generations at
   const reading=page.getByRole('note',{name:'Habitat readout'}).getByLabel('Tracked food patch');
   const initial = (await reading.textContent())!.match(/Cell (\d+), (\d+)/)!; const column=Number(initial[1]), row=Number(initial[2]);
   await expect(reading).toContainText('Cell 26, 26');
+  await expect(reading).toContainText('Since selection (Gen');
+  const accounting = page.getByLabel('Food since selection').filter({ visible: true });
+  await expect(accounting).toBeVisible();
+  await expect(accounting).toContainText('grew');
+  await expect(accounting).toContainText('eaten');
   await expect(reading).toContainText(/Since selection \(Gen \d+\): (up|down|unchanged) \d+ units · Now \(Gen \d+\): \d+/);
   await board.press('ArrowRight'); await expect(reading).toContainText(`Cell ${column===50?1:column+1}, ${row}`);
   await expect(reading).toContainText(/Since selection \(Gen \d+\): (up|down|unchanged) \d+ units · Now \(Gen \d+\): \d+/);

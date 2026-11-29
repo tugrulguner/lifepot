@@ -1,0 +1,21 @@
+# Corrected current-engine paired fundamentals investigation
+
+## Frozen design and observation rules
+
+Released native `lifepot-ca-9`, default fixed configuration, no intervention, 50×50 torus, horizon 180; fixed seeds 11, 29, 47, 83, 101, 137, 173, 211, 251, 307. Sample occupancy at generation 0, every ten generations, and always at the actual terminal/horizon generation. Spatial patch is a 4-neighbour toroidal occupied-cell component. Persistence measurements compare each sampled frame to the previous sampled frame (not the preceding simulation step): exact occupied-cell overlap and shared organism IDs. At each sampled interval, the matched null uniformly shuffles current occupied locations over all 2,500 cells, preserving current occupancy marginal, then computes overlap against the prior sampled location set. One shuffle draw per interval is descriptive, not a significance test.
+
+At each engine step the runner uses only occupied pre-step parent slots, pairs birth-event parent ID to the pre-step parent traits, and accepts newborn traits only when the event's birth slot is occupied by that event's child ID in the post-step state. Unmatchable parent or newborn records are explicitly excluded with reason. It counts observed birth events by parent ID, follows each offspring ID to recorded death or final state, and explicitly labels any unresolved ID censored. Horizon survivors are right-censored at the horizon rather than called terminally successful. No mutation-disabled world or label is used.
+
+## Corrected results
+
+Executed with `node research/run-paired-study.mjs <output-directory>` (raw and summary JSON are external to the repository). Four small executable fixtures pass with `node --test research/study-core.test.mjs`, covering sample-to-sample lag, parent/newborn ID joins and exclusions, terminal capture/fate classification, and per-parent birth counts. Study result: 10/10 seeds reached generation 180, outcome `thriving`; 44,827 birth events, 44,827 valid paired trait observations, zero exclusions; 3,101 pairs differ in at least one trait and 41,726 are identical. Observed offspring outcomes: 37,036 recorded deaths, 7,791 alive at observation end. Per-parent birth counts are retained for 20,009 parents (maximum 17 offspring in this observation window); these are descriptive reproductive outcomes, not a controlled selection estimate.
+
+There are **180** consecutive sampled spatial intervals (including the g170→g180 interval). Actual same-cell overlap exceeded the one-draw shuffled overlap in 166/180 intervals; mean difference was 115.95 cells. Mean retained organism IDs was 380.18 per interval; mean component count across sampled frames after initialization was 138.30. These corrected values replace the earlier report's g9-vs-g10 interval and omitted-terminal accounting.
+
+This shows descriptive occupancy recurrence relative to a simple occupancy-marginal shuffle, alongside considerable ID turnover. It does not show that a given component is a persistent named patch through turnover: connected-component identity is not matched across time. The shuffle does not preserve habitat/resource configuration, movement constraints or spatial autocorrelation, and a single draw per interval is weak calibration. It is not a feedback-disabled causal control. Parent/offspring trait differences do not isolate mutation or show its reproductive consequence; parent birth counts are uncontrolled. No adaptation, selection, group evolution, speciation, or evolved capability is inferred.
+
+## Decision and limits
+
+**No-go for claiming the roadmap spatial organization or evolutionary-consequence gate is met.** The corrected evidence is a reproducible descriptive baseline only. A follow-up needs multiple predeclared shuffles per interval, explicit patch matching over time, and (for causality) an appropriate local-feedback control; inherited change's reproductive consequence needs a justified matched mechanism control. No mutation-off condition was run or implied.
+
+The runner writes bulky raw output only to its supplied output directory (defaults to `research-output/`) and a compact summary beside it. No raw run output is tracked in the repository. A temporary bundled module is created under the OS scratch directory and removed after execution.

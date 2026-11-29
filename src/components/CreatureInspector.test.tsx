@@ -8,6 +8,24 @@ import { defaultConfig } from "@/game/setup";
 import { CreatureInspector } from "./CreatureInspector";
 
 describe("creature inspector summary", () => {
+  it("shows only measured inherited trait differences to the living identified parent", () => {
+    const state = createSimulation({ seed: 17, config: defaultConfig() });
+    const parent = state.guild.findIndex(Boolean), child = state.guild.findIndex(alive => !alive);
+    state.guild[child] = state.guild[parent]; state.organismId[child] = 9999; state.parentId[child] = state.organismId[parent];
+    state.traits.set(state.traits.slice(parent * 5, parent * 5 + 5), child * 5);
+    state.traits[child * 5 + 2] = Math.min(255, state.traits[parent * 5 + 2] + 3);
+    render(<CreatureInspector state={state} index={child} followed={null} onFollow={() => {}} onClear={() => {}} onPick={() => {}} />);
+    const comparison = screen.getByRole("region", { name: "Inherited trait comparison" });
+    expect(comparison).toHaveTextContent(`living parent #${state.organismId[parent]}`);
+    expect(comparison).toHaveTextContent(`Mobility: parent ${state.traits[parent * 5 + 2]} → offspring ${state.traits[child * 5 + 2]}`);
+    expect(comparison).not.toHaveTextContent("Energy");
+  });
+  it("states when an identified parent's measured traits are unavailable", () => {
+    const state = createSimulation({ seed: 17, config: defaultConfig() });
+    const child = state.guild.findIndex(Boolean); state.parentId[child] = 123456;
+    render(<CreatureInspector state={state} index={child} followed={null} onFollow={() => {}} onClear={() => {}} onPick={() => {}} />);
+    expect(screen.getByRole("region", { name: "Inherited trait comparison" })).toHaveTextContent("Parent #123456 is not present");
+  });
   it("lets the player explicitly follow the inspected organism's founder family", () => {
     const state = createSimulation({ seed: 17, config: defaultConfig() });
     const index = state.guild.findIndex(Boolean);

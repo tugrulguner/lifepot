@@ -10,6 +10,19 @@ export function cellAtPoint(x: number, y: number, width: number, height: number)
 export function lineageCells(state: SimulationState, lineage: number | null): number[] {
   return lineage === null ? [] : Array.from(state.guild.keys()).filter(i => state.guild[i] && state.lineage[i] === lineage);
 }
+export function inheritedTraitComparison(state: SimulationState, index: number) {
+  const parentId = state.parentId[index];
+  if (!state.guild[index] || !parentId) return { parentId: null, differences: null };
+  const parent = state.guild.findIndex((alive, cell) => Boolean(alive) && state.organismId[cell] === parentId);
+  if (parent < 0) return { parentId, differences: null };
+  const differences = TRAIT_LABELS.flatMap((label, axis) => {
+    const childValue = state.traits[index * TRAIT_COUNT + axis];
+    const parentValue = state.traits[parent * TRAIT_COUNT + axis];
+    return childValue === parentValue ? [] : [{ label, parentValue, childValue, delta: childValue - parentValue }];
+  });
+  return { parentId, differences };
+}
+
 export function inspectCell(state: SimulationState, index: number) {
   const species = state.config.rules?.species[state.ruleSpecies[index] - 1];
   const diet: string[] = [];

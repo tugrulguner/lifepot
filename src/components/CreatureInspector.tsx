@@ -1,5 +1,5 @@
 import type { SimulationState } from "@/game/world";
-import { inspectCell, lineageCells } from "@/game/inspection";
+import { inspectCell, inheritedTraitComparison, lineageCells } from "@/game/inspection";
 import { roleColor } from "@/game/world-presentation";
 import OrganismArtwork from "./OrganismArtwork";
 
@@ -10,6 +10,7 @@ export function CreatureInspector({ readout, state, evidence, index, followed, o
   const cell = index === null ? null : inspectCell(state, index);
   const living = lineageCells(state, followed);
   const family = cell?.occupied ? lineageCells(state, cell.lineage) : [];
+  const inheritance = cell?.occupied && !historical ? inheritedTraitComparison(state, cell.index) : null;
   return <section id={historical ? "recorded-creature-inspector" : "creature-inspector"} className="creature-inspector" aria-label={historical ? "Historical creature inspector" : "Creature inspector"}>
     {readout}
     <header><div><p className="eyebrow">FIELD NOTES</p><h2>{complete ? "Keep exploring this world" : "Meet an organism"}</h2>{!complete && index === null && followed === null && <p>Inspect one, then follow its family.</p>}</div><button onClick={onPick}>Inspect a living organism</button></header>
@@ -36,6 +37,7 @@ export function CreatureInspector({ readout, state, evidence, index, followed, o
       {cell.occupied ? <>
         <dl className="creature-facts"><div><dt>Organism</dt><dd>#{state.organismId[index!]}</dd></div><div><dt>Parent</dt><dd>{state.parentId[index!] ? `#${state.parentId[index!]}` : "Founder"}</dd></div><div><dt>Energy</dt><dd>{cell.energy.toFixed(1)} / 255</dd></div><div><dt>Age</dt><dd>{cell.age} ticks</dd></div><div><dt>Inherited generation</dt><dd>{cell.generation} · founders = 0</dd></div><div><dt>Founder lineage</dt><dd>#{cell.lineage}</dd></div><div><dt>Diet allowed by graph</dt><dd>{cell.diet.join("; ") || "No feeding path"}</dd></div><div><dt>Inherited strategy</dt><dd>{cell.strategy.replaceAll("_", " ")}</dd></div><div><dt>Within-species rule</dt><dd>{cell.species?.selfInteraction}</dd></div><div><dt>Heritable variant</dt><dd>#{cell.variant} · not a new species</dd></div></dl>
         <div className="creature-traits">{cell.traits.map(trait => <label key={trait.label}>{trait.label}<meter min={0} max={255} value={trait.value}/><span>{trait.value}</span></label>)}</div>
+        {!historical && <section aria-label="Inherited trait comparison"><h4>Inherited traits · living parent</h4>{!inheritance || inheritance.differences === null ? <p>{inheritance?.parentId ? `Parent #${inheritance.parentId} is not present in this live world; parent trait evidence is unavailable.` : "No identifiable parent trait evidence is available for this organism."}</p> : inheritance.differences.length ? <><p>Compared with living parent #{inheritance.parentId}. These inherited engine values are separate from energy, age, and later condition.</p><ul>{inheritance.differences.map(item => <li key={item.label}>{item.label}: parent {item.parentValue} → offspring {item.childValue} ({item.delta > 0 ? "+" : ""}{item.delta})</li>)}</ul></> : <p>Compared with living parent #{inheritance.parentId}: no measured inherited trait differences.</p>}</section>}
       </> : <p>No organism at this position. An empty cell alone does not tell us whether its former occupant moved or died.</p>}
       <p>Observed this tick: {state.events.filter(e=>e.organismId===state.organismId[index!]).map(e=>`${e.kind}${e.source ? ` (${e.source})` : ""}: ${e.energy.toFixed(1)} energy`).join("; ") || "No recorded feeding or birth"}</p>
       <p>Local nutrients: {cell.resources} / 255 · local hazard: {cell.hazard} / 255</p>
