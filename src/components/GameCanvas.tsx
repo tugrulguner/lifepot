@@ -316,8 +316,8 @@ function draw(canvas: HTMLCanvasElement, state: SimulationState, selected: numbe
       edge(x-1,y,l,t,l,t+ch); edge(x+1,y,l+cw,t,l+cw,t+ch);
       edge(x,y-1,l,t,l+cw,t); edge(x,y+1,l,t+ch,l+cw,t+ch);
     }
-    c.strokeStyle="#161328"; c.lineWidth=3/camera.zoom; c.stroke();
-    c.strokeStyle="#ffe483"; c.lineWidth=1.5/camera.zoom; c.stroke();
+    c.strokeStyle="#161328"; c.lineWidth=4/camera.zoom; c.stroke();
+    c.strokeStyle="#ffe483"; c.lineWidth=2.25/camera.zoom; c.stroke();
   }
   if (trackedFoodIndex !== null) {
     const x = trackedFoodIndex % GRID_SIZE, y = Math.floor(trackedFoodIndex / GRID_SIZE);
@@ -537,7 +537,6 @@ function World({ foodControl, foodAccounting = null, state, selected, followed, 
       role="img"
       aria-label={`Ecosystem generation ${state.generation}; ${state.stats.population} organisms`}
     />
-    {watch && <output aria-label="Habitat patch tracking">{patchStatus}</output>}
     {renderInspector?.(<EnvironmentReadout state={state} showHazards={showHazards} placement="phone" accounting={foodAccounting} trackFood={foodControl ? { active: foodTracking, selection: foodSelection, current: currentFood, delta: foodDelta, toggle: foodControl.toggle } : undefined} />)}
     <aside className={`world-overview${overviewExpanded ? " is-expanded" : ""}`} aria-label="World overview"><button type="button" aria-label={overviewExpanded ? "Collapse world overview" : "Expand world overview"} aria-expanded={overviewExpanded} onClick={() => setOverviewExpanded(value => !value)}><canvas ref={overviewRef} width={GRID_SIZE} height={GRID_SIZE} aria-hidden="true" /></button><span>Overview</span></aside>
     <section className="camera-tools camera-primary" aria-label="World camera">
@@ -553,6 +552,7 @@ function World({ foodControl, foodAccounting = null, state, selected, followed, 
         <button aria-label="More camera options" onClick={() => { const options = document.getElementById(cameraOptionsId); options?.scrollIntoView({ block: "start" }); options?.focus({ preventScroll: true }); }}>Options</button>
       </div>
       <p id={cameraHintId} className="camera-hint">{canFollowFamily ? `Family #${followed} pinned. Follow family keeps it in view.` : followed !== null ? `Family #${followed} has no living members. Inspect another creature to pin a family.` : "Pause and inspect a creature, then pin its family to follow."}</p>
+      {watch && <output className={gameplayStyles.patchStatus} aria-label="Habitat patch tracking">{patchStatus}</output>}
     </section>
     <section id={cameraOptionsId} className="camera-tools camera-options" aria-label="Camera options" tabIndex={-1}>
       <div className="camera-buttons">
@@ -562,7 +562,7 @@ function World({ foodControl, foodAccounting = null, state, selected, followed, 
           if (foodTracking) foodControl.toggle();
           setWatch({notice:"Select an occupied patch: tap a cell or press Enter on the board."});
           ref.current?.focus({preventScroll:true});
-          ref.current?.scrollIntoView({block:'nearest'});
+          requestAnimationFrame(() => ref.current?.scrollIntoView({block:"center"}));
         }}>Follow occupied patch</button>}
         <button aria-pressed={showHazards} onClick={() => setShowHazards(!showHazards)}>Hazard shading</button>
         <button aria-pressed={dragEnabled} disabled={view.zoom <= 1} onClick={() => { setDragEnabled(!dragEnabled); returnToWorld(); }}>Drag to pan</button>
