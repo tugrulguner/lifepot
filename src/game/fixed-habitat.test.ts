@@ -28,6 +28,19 @@ describe("fixed habitat bounded continuity", () => {
     expect(getObservationLimit(habitat)).toBe(180);
     expect("fixedHabitat" in createSimulation({ seed: 41, config: defaultConfig() })).toBe(false);
   });
+  it("passes a selected-cell resource observer through fixed and runtime advancement", () => {
+    const habitat = createFixedHabitat({ seed: 41, config: defaultConfig() });
+    const reports: number[] = [];
+    const observer = { cell: 0, observe: ({ generation }: { generation: number }) => reports.push(generation) };
+    const fixed = advanceFixedHabitat(habitat, 3, undefined, observer);
+    expect(reports).toEqual([1, 2, 3]);
+    expect(fixed.generation).toBe(3);
+    reports.length = 0;
+    const runtime = advanceUntilDecisionTrigger(habitat, [], 3, undefined, [], observer);
+    expect(reports).toEqual([1, 2, 3]);
+    expect(runtime.generation).toBe(3);
+  });
+
 
   it("preserves the full deterministic world across a short explicit observation extension", () => {
     const extended = createFixedHabitat({ seed: 41, config: defaultConfig(), observationLimit: 10 });

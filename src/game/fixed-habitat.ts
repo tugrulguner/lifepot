@@ -1,4 +1,4 @@
-import { createSimulation, DEFAULT_GENERATIONS, ENGINE_VERSION, supportsHabitatFeatures, getSimulationObservationLimit, MAX_FIXED_HABITAT_GENERATIONS, stepSimulation, type CreateSimulationOptions, type SimulationState } from "./world";
+import { createSimulation, DEFAULT_GENERATIONS, ENGINE_VERSION, supportsHabitatFeatures, getSimulationObservationLimit, MAX_FIXED_HABITAT_GENERATIONS, stepSimulation, type CreateSimulationOptions, type ResourceStepObserver, type SimulationState } from "./world";
 
 export { MAX_FIXED_HABITAT_GENERATIONS } from "./world";
 export type FixedHabitatOptions = Omit<CreateSimulationOptions, "engineVersion" | "fixedHabitat"> & { observationLimit?: number };
@@ -36,13 +36,13 @@ export function extendFixedHabitat(state: SimulationState, newLimit: number): Si
   };
 }
 
-export function advanceFixedHabitat(state: SimulationState, count: number, onStep?: (state: SimulationState) => void): SimulationState {
+export function advanceFixedHabitat(state: SimulationState, count: number, onStep?: (state: SimulationState) => void, resourceObserver?: { cell: number; observe: ResourceStepObserver }): SimulationState {
   assertFixedHabitat(state);
   if (!Number.isInteger(count) || count < 0) throw new Error("Step count must be a non-negative integer");
   let next: SimulationState = state;
   for (let i = 0; i < count && next.outcome === "running" && next.generation < getObservationLimit(next); i += 1) {
     const priorGeneration = next.generation;
-    next = stepSimulation(next);
+    next = stepSimulation(next, undefined, [], undefined, resourceObserver);
     if (next.generation !== priorGeneration) onStep?.(next);
   }
   return next;

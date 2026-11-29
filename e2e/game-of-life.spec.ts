@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { deterministicSetup, hashSetupRequest } from "../src/game/setup";
 import { councilSetup, councilDecision } from "./council-fixture";
+import { GRID_SIZE, stepSimulation, type SimulationState } from "../src/game/world";
+import { presetWorld } from "./preset-world";
 
 const answers = {
   world: "Rich mineral pools clustered in a few oases",
@@ -106,6 +108,61 @@ test("mobile simulation keeps every stat label and value inside the viewport", a
       await page.screenshot({ path: `test-results/simulation-${viewport.width}-paused.png`, fullPage: true });
     }
   }
+});
+
+test("live inspector compares a known fixed-starter offspring with its living parent", async ({ page }) => {
+  await page.route("**/api/**", route => route.abort());
+  const initial = presetWorld();
+  let expected: SimulationState = initial;
+  let targetGeneration = 0;
+  let childCell = -1;
+  let parentCell = -1;
+  for (let generation = 1; generation <= 60 && childCell < 0; generation++) {
+    expected = stepSimulation(expected);
+    for (let child = 0; child < expected.guild.length; child++) {
+      const parent = expected.guild.findIndex((alive, cell) => Boolean(alive) && expected.organismId[cell] === expected.parentId[child]);
+      if (expected.guild[child] && expected.parentId[child] && parent >= 0) {
+        childCell = child; parentCell = parent; targetGeneration = generation; break;
+      }
+    }
+  }
+  expect(childCell, "fixed starter must produce a living parent/offspring pair").toBeGreaterThanOrEqual(0);
+  const offspringId = expected.organismId[childCell];
+  const parentId = expected.organismId[parentCell];
+  console.info(`Family fixture: generation ${targetGeneration}, offspring #${offspringId}, living parent #${parentId}, cells ${childCell}/${parentCell}`);
+  const traits = ["Metabolism", "Fecundity", "Mobility", "Defense", "Sensing"];
+  const differences = traits.flatMap((label, axis) => {
+    const p = expected.traits[parentCell * 5 + axis], c = expected.traits[childCell * 5 + axis];
+    return p === c ? [] : [{ label, p, c, delta: c - p }];
+  });
+
+  await page.goto("/experiment");
+  await page.getByRole("button", { name: "Explore deterministic preset" }).click();
+  await page.getByLabel("World policy", { exact: true }).selectOption("fixed");
+  await page.getByRole("button", { name: /Seed ecosystem/ }).click();
+  await expect(page.getByRole("img", { name: /ecosystem generation/i })).toBeVisible();
+  await page.getByRole("button", { name: "Pause" }).click();
+  const step = page.getByRole("button", { name: "Step one generation" });
+  for (let generation = 0; generation < targetGeneration; generation++) await step.click();
+  await expect(page.getByTestId("generation")).toHaveText(`${targetGeneration} / 180`);
+  await page.getByRole("button", { name: "Inspect a living organism" }).click();
+  const board = page.locator("canvas.life-canvas");
+  const bounds = await board.boundingBox();
+  if (!bounds) throw new Error("Habitat canvas is not visible");
+  await board.click({ position: { x: 18 + ((childCell % GRID_SIZE) + .5) * ((bounds.width - 36) / GRID_SIZE), y: 18 + (Math.floor(childCell / GRID_SIZE) + .5) * ((bounds.height - 36) / GRID_SIZE) } });
+  const details = page.locator(".organism-details");
+  await details.locator("summary").click();
+  await expect(details.locator(".creature-facts div").nth(0).locator("dd")).toHaveText(`#${offspringId}`);
+  await expect(details.locator(".creature-facts div").nth(1).locator("dd")).toHaveText(`#${parentId}`);
+  await expect(details).toContainText("Observed this tick: birth");
+  const comparison = page.getByRole("region", { name: "Inherited trait comparison" });
+  await expect(comparison).toContainText(`living parent #${parentId}`);
+  if (differences.length) {
+    for (const item of differences) await expect(comparison).toContainText(`${item.label}: parent ${item.p} → offspring ${item.c} (${item.delta > 0 ? "+" : ""}${item.delta})`);
+  } else {
+    await expect(comparison).toContainText("no measured inherited trait differences");
+  }
+  await expect(comparison).not.toContainText(/Energy.*parent|Age.*parent/);
 });
 
 test("deterministic preset enters the existing review and simulation without judge calls", async ({ page }) => {

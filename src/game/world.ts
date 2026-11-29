@@ -726,6 +726,7 @@ function feedBasal(
   actor: number,
   destination: number,
   strategy: PreyStrategy | PredatorStrategy,
+  resourceAccounting?: { cell: number; categories: { regrowth: number; basalConsumption: number } },
 ) {
   const role = next.config.rules!.species[state.ruleSpecies[actor] - 1]?.role;
   if (!role || !TROPHIC_CAPABILITIES[role].basalFeeding) return 0;
@@ -734,6 +735,8 @@ function feedBasal(
     Math.round(basalIntake(state.engineVersion, strategy) * (0.7 + (state.traits[actor * 5] / 255) * 0.5)),
   );
   next.resources[destination] -= consumed;
+  if (consumed > 0 && resourceAccounting && destination === resourceAccounting.cell)
+    resourceAccounting.categories.basalConsumption -= consumed;
   if (consumed > 0)
     next.events.push({
       kind: "feeding",
@@ -864,13 +867,30 @@ function birth(
   if (chosen) n.strategy[target] = strategyCode(chosen);
   return rng;
 }
+export type ResourceStepAccounting = {
+  cell: number;
+  generation: number;
+  before: number;
+  after: number;
+  categories: { regrowth: number; basalConsumption: number };
+  /** Stock removed when the pre-step value exceeds the abundance cap. */
+  cappedStockRemoval: number;
+  /** Potential growth not added because it exceeded remaining cap headroom. */
+  unrealizedGrowth: number;
+  netWrites: number;
+  reconciled: boolean;
+};
+export type ResourceStepObserver = (accounting: ResourceStepAccounting) => void;
 export function stepSimulation(
   s: SimulationState,
   d?: EvolutionDecision,
   scheduleLedger: readonly EvolutionDecision[] = d ? [d] : [],
   pressureOverride?: { pressure: EnvironmentPressure; power: number },
+  resourceObserver?: { cell: number; observe: ResourceStepObserver },
 ): SimulationState {
   const observationLimit = getSimulationObservationLimit(s);
+  if (resourceObserver && (!Number.isInteger(resourceObserver.cell) || resourceObserver.cell < 0 || resourceObserver.cell >= GRID_CELLS))
+    throw new Error("Resource observer cell must be a valid habitat cell index");
   if (s.fixedHabitat && (d || scheduleLedger.length || pressureOverride))
     throw new Error("Fixed habitats do not accept adaptive decisions or active rule changes");
   if (s.outcome !== "running" || s.generation >= observationLimit) return s;
@@ -902,6 +922,15 @@ export function stepSimulation(
     stats: { ...s.stats },
     outcome: "running",
   };
+  const resourceAccounting = resourceObserver
+    ? {
+        cell: resourceObserver.cell,
+        before: s.resources[resourceObserver.cell],
+        cappedStockRemoval: 0,
+        unrealizedGrowth: 0,
+        categories: { regrowth: 0, basalConsumption: 0 },
+      }
+    : undefined;
   let rng = s.rngState,
     births = 0,
     deaths = 0,
@@ -943,7 +972,14 @@ export function stepSimulation(
     const grown = ca9
       ? Math.floor(amount) + (unitHash(i, n.generation, s.seed) < amount - Math.floor(amount) ? 1 : 0)
       : Math.round(amount);
+    const beforeGrowth = n.resources[i];
     n.resources[i] = Math.min(cap, n.resources[i] + grown);
+    if (resourceAccounting && i === resourceAccounting.cell) {
+      const acceptedGrowth = Math.min(grown, Math.max(0, cap - beforeGrowth));
+      resourceAccounting.categories.regrowth += acceptedGrowth;
+      resourceAccounting.cappedStockRemoval += Math.max(0, beforeGrowth - cap);
+      resourceAccounting.unrealizedGrowth += grown - acceptedGrowth;
+    }
     let hazard =
       n.config.environment.hazard === "toxin"
         ? 24
@@ -964,7 +1000,7 @@ export function stepSimulation(
     n.age[destination] = s.age[i] + 1;
     const strat = strategyName(s.strategy[i], s.guild[i]),
       def = s.traits[i * 5 + 3] / 255;
-    const gain = feedBasal(s, n, i, destination, strat);
+    const gain = feedBasal(s, n, i, destination, strat, resourceAccounting);
     const defense = defenseMechanics(s, i);
     const social = interactionDelta(s, i);
     // ca-9 gives the metabolism and mobility traits a price: a higher value raises upkeep,
@@ -1115,7 +1151,7 @@ export function stepSimulation(
       n.energy[i] = 0;
     }
     n.age[destination] = s.age[i] + 1;
-    let gain = feedBasal(s, n, i, destination, strat);
+    let gain = feedBasal(s, n, i, destination, strat, resourceAccounting);
     if (caught) {
       kills++;
       deaths++;
@@ -1170,6 +1206,24 @@ export function stepSimulation(
       n.organismId[i] = 0;
       n.parentId[i] = 0;
     }
+  if (resourceAccounting && resourceObserver) {
+    const after = n.resources[resourceAccounting.cell];
+    const netWrites =
+      resourceAccounting.categories.regrowth +
+      resourceAccounting.categories.basalConsumption -
+      resourceAccounting.cappedStockRemoval;
+    resourceObserver.observe({
+      cell: resourceAccounting.cell,
+      generation: n.generation,
+      before: resourceAccounting.before,
+      after,
+      categories: resourceAccounting.categories,
+      cappedStockRemoval: resourceAccounting.cappedStockRemoval,
+      unrealizedGrowth: resourceAccounting.unrealizedGrowth,
+      netWrites,
+      reconciled: resourceAccounting.before + netWrites === after,
+    });
+  }
   n.recentEvents = [...s.recentEvents.filter((e) => e.generation > n.generation - 3), ...n.events];
   n.rngState = rng;
   n.stats.births += births;

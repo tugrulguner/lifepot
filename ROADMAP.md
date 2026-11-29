@@ -109,6 +109,29 @@ For the selected mechanism:
 
 Extend, revise or reject the mechanism on this paired scientific/gameplay evidence. No commitment to a neural controller, continuous cellular automaton, GPU engine or new language follows from the article's examples.
 
+### Finish the fundamentals: an engine result must be visible in play
+
+Use v0.13.0 as the baseline. It ships `lifepot-ca-9`, inherited variation, food grain over exposed sand and a tracker that compares one cell's current food with its food at selection. That comparison measures a change, not its cause. Close the remaining fundamentals against paired engine and visual evidence:
+
+| Question | Engine evidence | What the player should be able to see |
+| --- | --- | --- |
+| Why did food change here? | Account for actual additions and removals at the selected cell, including effective amounts at the stock limits. Reconcile the interval with both endpoints; tracking on and off must produce identical states. | At ordinary speed, follow the same patch through depletion and recovery. Distinguish the local balance from the world total. Never infer a meal from a nearby grazer. |
+| What changed in this family? | Compare offspring with their actual parents at birth; distinguish inherited differences from energy, age and later condition. Follow descendants and reproductive outcomes across fixed seeds, including mutation-disabled controls. | Follow a parent and recognize which difference a descendant inherited, or see that no difference was recorded. A new color must not imply a new species or an adaptation. |
+| Is the spatial pattern real and legible? | Apply the persistence, turnover and matched-control tests above. Retain null results, replay parity and populated-world stepping/rendering measurements. | Inspect matched phone and desktop runs at default speed/zoom; follow a moving subject, look back at the same patch, then inspect the evidence. Record what required pausing, zooming or reading the tracker. |
+
+The [ten-seed ca-9 baseline](research/FUNDAMENTALS-REPORT.md) paired 44,827 births with their parents; 3,101 offspring differed in at least one inherited trait. Occupied cells recurred more often than in a shuffled map in 166 of 180 sampled intervals. Neither result identifies a reproductive advantage or shows that a particular structure persisted through turnover. Keep those questions open rather than treating the baseline as a pass.
+
+A passed accounting test does not close the family or spatial-pattern gates. Keep unmeasured causes, historical intervals without observations, and human comprehension explicitly unknown.
+
+### Following research milestone — can a collection of cells reproduce as a group?
+
+Start from the distinction between an individual mutation and evolution across generations. In a fixed-rule experiment, allow an offspring to remain physically attached to its parent after division. Make attachment propensity heritable and mutable; specify local bond formation, breakage, movement, occupancy and costs. Do not prescribe colony shapes, add a group fitness bonus, assign cell specializations, or direct colonies through Jev. Version changed dynamics separately; do not reinterpret an existing recording.
+
+1. **Aggregation is not heredity.** Organisms can gather at food and disperse. Show actual bonds separately from proximity; a connected shape growing through divisions establishes growth, not group reproduction.
+2. **Test for a repeatable life cycle.** Record births, bonds and splits alongside individual ancestry. Define a candidate daughter group before looking at outcomes: a detached fragment must persist and grow, not merely increase the component count. Track whether it can produce viable fragments of its own. Define how dissolution, fusion and ambiguous parentage are recorded.
+3. **Test selection at the right level.** Compare inherited differences among groups with their viable daughter-group counts, not just the number of cells. Predefine viability, observation window, seeds and controls. Pair attachment-enabled and disabled worlds and include a non-heritable or mutation-disabled control appropriate to the question. Report drift, solitary success and extinction; a resemblance between one parent and one daughter does not establish selection.
+4. **Make the evidence playable.** In the same habitat, let a player follow a cell division, an attached daughter and a detached fragment without confusing a contact with a bond or a split with successful reproduction. A group lineage view must refer to recorded events, not infer genealogy from outlines. Proceed to differentiation only if the life-cycle evidence supports it; a negative result is a valid reason to stop.
+
 ## Priority 1 — create, shape and discover a living world
 
 The next product deliverable is one connected gameplay slice: **describe or choose an ecology → review its working interpretation → enter a readable living world → follow something distinctive → optionally influence conditions → recognize the outcome → pursue a different possibility**. Use the richer existing ecology as the product starting point. Keep the separate evolution candidate isolated until its mechanics and experience justify integration; do not replace food webs and creation with a single forager merely because that prototype has cleaner boundaries.

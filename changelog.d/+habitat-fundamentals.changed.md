@@ -1,0 +1,1 @@
+Tracking a habitat cell distinguishes food that regrew, food eaten, and stock removed by the cell's capacity limit. Live organism inspection compares inherited traits with the organism's identified living parent when available. Neither observation changes the simulation rules.
