@@ -708,14 +708,20 @@ function basalIntake(engineVersion: EngineVersion, strategy: PreyStrategy | Pred
 }
 // Local foraging is a grazer capability, not a rescue or a change of species.
 // Reserve only cells empty in both snapshots so movers cannot overwrite births.
-function grazerDestination(state: SimulationState, next: SimulationState, actor: number) {
+function grazerDestination(
+  state: SimulationState,
+  next: SimulationState,
+  actor: number,
+  movementConstraint?: (organismId: number, from: number, candidate: number) => boolean,
+) {
   if (next.config.rules!.species[state.ruleSpecies[actor] - 1]?.role !== "grazer" || state.traits[actor * 5 + 2] === 0)
     return actor;
   const strategy = strategyName(state.strategy[actor], state.guild[actor]);
   const intake = Math.round(basalIntake(state.engineVersion, strategy) * (0.7 + (state.traits[actor * 5] / 255) * 0.5));
   if (next.resources[actor] >= intake) return actor;
   const candidates = neighbors(actor).filter(
-    (i) => !state.guild[i] && !next.guild[i] && next.resources[i] > next.resources[actor] + 2,
+    (i) => !state.guild[i] && !next.guild[i] && next.resources[i] > next.resources[actor] + 2 &&
+      (!movementConstraint || movementConstraint(state.organismId[actor], actor, i)),
   );
   candidates.sort((a, b) => next.resources[b] - next.resources[a] || a - b);
   return candidates[0] ?? actor;
@@ -908,6 +914,7 @@ export function stepSimulation(
   pressureOverride?: { pressure: EnvironmentPressure; power: number },
   resourceObserver?: { cell: number; observe: ResourceStepObserver },
   grazerCostObserver?: GrazerCostObserver,
+  grazerMovementConstraint?: (organismId: number, from: number, candidate: number) => boolean,
 ): SimulationState {
   const observationLimit = getSimulationObservationLimit(s);
   if (resourceObserver && (!Number.isInteger(resourceObserver.cell) || resourceObserver.cell < 0 || resourceObserver.cell >= GRID_CELLS))
@@ -1016,7 +1023,7 @@ export function stepSimulation(
   }
   for (let i = 0; i < GRID_CELLS; i++) {
     if (!s.guild[i] || isGraphConsumer(s, web, i)) continue;
-    const destination = grazerDestination(s, n, i);
+    const destination = grazerDestination(s, n, i, grazerMovementConstraint);
     copy(s, n, i, destination);
     n.age[destination] = s.age[i] + 1;
     const strat = strategyName(s.strategy[i], s.guild[i]),
