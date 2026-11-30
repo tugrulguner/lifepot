@@ -8,6 +8,7 @@ import { GRID_SIZE } from "@/game/world";
 import { roleColor } from "@/game/world-presentation";
 import { microscopicSprite, paintResourceField } from "@/game/microscopic-renderer";
 import BondStudy from "./BondStudy";
+import BondCohort, { describeCohortStatus, formatMeanPropensity } from "./BondCohort";
 import styles from "./BondHabitat.module.css";
 
 const SEED_DEFAULT = 1847;
@@ -68,9 +69,10 @@ export default function BondHabitat() {
   const [runningSeed, setRunningSeed] = useState(SEED_DEFAULT);
   const [playing, setPlaying] = useState(false), [selected, setSelected] = useState<number | null>(null), [message, setMessage] = useState("Select an organism on the board to follow its connected bonds.");
   const [releasedIds, setReleasedIds] = useState<number[]>([]);
+  const [cohortInspection, setCohortInspection] = useState<{ ids: number[]; label: string } | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const habitatIntent = useRef(0);
-  const invalidateStudyVisit = () => { habitatIntent.current++; };
+  const invalidateReplayIntent = () => { habitatIntent.current++; };
   const ended = frame.world.generation >= 180 || frame.world.outcome === "extinct";
   const focus = useMemo(() => selected === null ? new Set<number>() : familyIds(selected, frame.bonds), [selected, frame.bonds]);
   const idToCell = useMemo(() => indexOrganisms(frame.world), [frame.world]);
@@ -89,7 +91,7 @@ export default function BondHabitat() {
   useEffect(() => { const canvas = canvasRef.current; if (!canvas) return; const redraw = () => paint(canvas, frame, focus, idToCell); redraw(); const observer = new ResizeObserver(redraw); observer.observe(canvas); return () => observer.disconnect(); }, [frame, focus, idToCell]);
   const restart = () => {
     const seed = seedText.trim() === "" ? NaN : Number(seedText); if (!Number.isSafeInteger(seed) || seed < 0 || seed > 0xffffffff) { setMessage("Seed must be a non-negative whole number from 0 to 4294967295."); return; }
-    setPlaying(false); setSelected(null); setReleasedIds([]); setRunningSeed(seed); setFrame(createBondHabitat(seed, mode, food)); setMessage(`Restarted seed ${seed} · ${mode} bonds · ${food} food.`);
+    setPlaying(false); setSelected(null); setReleasedIds([]); setCohortInspection(null); setRunningSeed(seed); setFrame(createBondHabitat(seed, mode, food)); setMessage(`Restarted seed ${seed} · ${mode} bonds · ${food} food.`);
   };
   const selectBoardCell = (event: React.MouseEvent<HTMLCanvasElement>) => {
     const rect = event.currentTarget.getBoundingClientRect(), pad = Math.max(10, Math.min(20, rect.width * .025));
@@ -118,7 +120,7 @@ export default function BondHabitat() {
     }
   };
   const adoptStudyFrame = (studyFrame: BondFrame, id: number) => {
-    setPlaying(false);
+    setPlaying(false); setCohortInspection(null);
     setMode(studyFrame.mode); setFood(studyFrame.food);
     setSeedText(String(studyFrame.world.seed)); setRunningSeed(studyFrame.world.seed);
     setFrame(studyFrame); setReleasedIds([]);
@@ -128,12 +130,22 @@ export default function BondHabitat() {
     setMessage(isLiving ? `Following organism ${id} from Bond Study.` : `Bond Study organism ${id} is not living in the supplied frame; follow cleared.`);
     window.requestAnimationFrame(() => canvasRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }));
   };
+  const adoptCohortFrame = (cohortFrame: BondFrame, ids: number[], row: { seed: number; mode: BondMode; food: BondFood; groups: unknown[] }, group: { size: number; meanPropensity: number; viableDaughters: number; status: string } | null) => {
+    setPlaying(false); setMode(row.mode); setFood(row.food);
+    setSeedText(String(row.seed)); setRunningSeed(row.seed); setFrame(cohortFrame); setReleasedIds([]);
+    const member = ids[0] ?? null;
+    setSelected(member);
+    const noGroupLabel = row.groups.length === 0 ? "Recorded world has no enrolled groups; solitary cells are not groups" : "No group selected for display; this is not group output";
+    setCohortInspection({ ids, label: group ? `Recorded group · ${group.size} members · mean propensity ${formatMeanPropensity(group.meanPropensity)} · ${group.viableDaughters} direct daughters observed by horizon · ${describeCohortStatus(group.status)}` : noGroupLabel });
+    setMessage(group ? `Inspecting recorded cohort group with ${ids.length} members at generation 90; later outcome is retrospective.` : row.groups.length === 0 ? "Inspecting a recorded world with no enrolled groups at generation 90; solitary cells remain separate." : "Inspecting a recorded world without selecting a group; no group output is inferred.");
+    window.requestAnimationFrame(() => canvasRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }));
+  };
   const generation = frame.world.generation;
   const activeBond = selected === null ? undefined : frame.bonds.find(b => b.parent === selected || b.daughter === selected);
   const selectedRelease = selected === null ? undefined : frame.broken.find(e => e.reason === "release" && (e.bond.parent === selected || e.bond.daughter === selected))?.bond;
   const selectedBond = selectedRelease ?? activeBond;
   const changed = frame.mode !== mode || frame.food !== food || runningSeed !== (seedText.trim() === "" ? NaN : Number(seedText));
-  const focusIds = [...focus];
+  const focusIds = [...focus].sort((a, b) => a - b);
   const focusLabel = `${focusIds.slice(0, 12).join(", ") || "none"}${focusIds.length > 12 ? ` · ${focusIds.length - 12} more` : ""}`;
   const live = (id: number) => idToCell.has(id);
   const eventLines = [
@@ -141,17 +153,22 @@ export default function BondHabitat() {
     ...frame.broken.filter(e => !(selectedRelease && e.bond === selectedRelease)).slice(0, 3).map(e => `Bond ${e.reason}: ${e.bond.parent} → ${e.bond.daughter}`),
     ...frame.formed.slice(0, 4).map(b => `Bond formed: ${b.parent} → ${b.daughter}`),
   ];
-  return <>
-    <main className={styles.page} onClickCapture={invalidateStudyVisit} onChangeCapture={invalidateStudyVisit} onKeyDownCapture={invalidateStudyVisit}>
+  return <div onClickCapture={invalidateReplayIntent} onChangeCapture={invalidateReplayIntent} onKeyDownCapture={invalidateReplayIntent}>
+    <main className={styles.page}>
     <header className={styles.header}><div><p className={styles.kicker}>LOCAL FIXED-RULE EXPERIMENT</p><h1>Bond habitat</h1><p>Follow a cell division. Can the pieces grow after a bond breaks?</p></div><Link href="/">← LifePot home</Link></header>
     <section className={styles.layout} aria-label="Bond habitat experiment">
-      <div className={styles.boardWrap}><div className={styles.boardTop}><strong>Habitat · generation {generation} / 180</strong><span>{frame.world.stats.population} alive</span></div><canvas ref={canvasRef} className={styles.board} role="application" tabIndex={0} aria-label="50 by 50 habitat board; click an organism to follow its bonded family, or use arrow keys to move to an occupied neighbor" onClick={selectBoardCell} onKeyDown={moveBoardFocus} />
+      <div className={styles.boardWrap}><div className={styles.boardTop}><strong>Habitat · generation {generation} / 180</strong><span>{frame.world.stats.population} alive</span></div><canvas ref={canvasRef} className={styles.board} role="application" tabIndex={0} aria-label="50 by 50 habitat board; click an organism to follow its bonded family, or use arrow keys to move to an occupied neighbor" data-focus-organism-ids={focusIds.join(",")} onClick={selectBoardCell} onKeyDown={moveBoardFocus} />
         <div className={styles.legend}><span><i className={styles.organismKey}/> organisms</span><span><i className={styles.bondKey}/> actual active parent–daughter bond</span></div>
         <div className={styles.playControls}><button onClick={() => setPlaying(v => !v)} disabled={ended} aria-label={playing ? "Pause habitat" : "Start habitat"}>{playing ? "Pause" : generation ? "Resume" : "Start"}</button><button onClick={() => { setPlaying(false); advance(); }} disabled={ended}>Step 1 generation</button><span>{ended ? frame.world.outcome === "extinct" ? "Ended · population extinct" : "Ended · 180-generation observation complete" : playing ? "Running · one generation per 0.9 s" : "Paused"}</span></div>
         <section className={styles.boardReadout} aria-label="Live bond and event details">
           <strong>{selected === null ? "Follow an organism" : `Following organism ID ${selected}`}</strong>
-          {selected !== null && <><p>{selectedBond ? `${selectedRelease ? "Released bond" : "Active bond"} ${selectedBond.parent} → ${selectedBond.daughter}` : "No active bond connected to this organism."} · connected IDs: {focusLabel}</p>
-            {selectedBond && <p>Actual propensity · parent #{selectedBond.parent}: {frame.mode === "off" ? "unavailable" : frame.propensity.get(selectedBond.parent) ?? "unavailable"}/255 · daughter #{selectedBond.daughter}: {frame.mode === "off" ? "unavailable" : frame.propensity.get(selectedBond.daughter) ?? "unavailable"}/255</p>}</>}
+          {cohortInspection && <p><b>Recorded cohort origin · generation 90:</b> {cohortInspection.label} · enrolled IDs: {cohortInspection.ids.length ? cohortInspection.ids.join(", ") : "none"}.</p>}
+          {selected !== null ? (
+            <>
+              <p>{selectedBond ? `${selectedRelease ? "Released bond" : "Active bond"} ${selectedBond.parent} → ${selectedBond.daughter}` : "No active bond connected to this organism."} · live connected IDs: {focusLabel}</p>
+              {selectedBond && <p>Actual propensity · parent #{selectedBond.parent}: {frame.mode === "off" ? "unavailable" : frame.propensity.get(selectedBond.parent) ?? "unavailable"}/255 · daughter #{selectedBond.daughter}: {frame.mode === "off" ? "unavailable" : frame.propensity.get(selectedBond.daughter) ?? "unavailable"}/255</p>}
+            </>
+          ) : cohortInspection?.ids.length ? <p><b>Live connected IDs:</b> no selected member is currently being followed.</p> : null}
           <p><b>Local events · generation {generation}:</b> {eventLines.length ? eventLines.join(" · ") : "none"}{frame.broken.length + frame.formed.length > eventLines.length ? ` · ${frame.broken.length + frame.formed.length - eventLines.length} more events` : ""}</p>
           {releasedIds.some(live) && <div className={styles.reselect}>Released living IDs: {releasedIds.filter(live).map(id => <button key={id} onClick={() => selectOrganism(id)}>Follow #{id}</button>)}</div>}
         </section>
@@ -170,5 +187,6 @@ export default function BondHabitat() {
     </section>
     </main>
     <BondStudy currentIntent={() => habitatIntent.current} onVisit={adoptStudyFrame} />
-  </>;
+    <BondCohort currentIntent={() => habitatIntent.current} onVisit={adoptCohortFrame} />
+  </div>;
 }
