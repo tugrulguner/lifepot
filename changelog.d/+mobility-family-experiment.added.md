@@ -1,0 +1,1 @@
+Add a playable grazer family experiment with matched founder-mobility and food comparisons across ten fixed-rule worlds.

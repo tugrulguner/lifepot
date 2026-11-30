@@ -881,12 +881,33 @@ export type ResourceStepAccounting = {
   reconciled: boolean;
 };
 export type ResourceStepObserver = (accounting: ResourceStepAccounting) => void;
+/** Opt-in accounting at the grazer cost debit site; records costs before caps and transfers. */
+export type GrazerCostAccounting = {
+  generation: number;
+  organismId: number;
+  from: number;
+  destination: number;
+  moved: boolean;
+  energyBefore: number;
+  feedingGain: number;
+  movementCost: number;
+  nonMovementCost: number;
+  grossCost: number;
+  energyAfterGrossCost: number;
+  energyAfterUpperCap: number;
+  energyDeltaAtDebit: number;
+  energyAfterDeathHandling: number;
+  deathHandled: boolean;
+  lowerClampAffected: boolean;
+};
+export type GrazerCostObserver = (accounting: GrazerCostAccounting) => void;
 export function stepSimulation(
   s: SimulationState,
   d?: EvolutionDecision,
   scheduleLedger: readonly EvolutionDecision[] = d ? [d] : [],
   pressureOverride?: { pressure: EnvironmentPressure; power: number },
   resourceObserver?: { cell: number; observe: ResourceStepObserver },
+  grazerCostObserver?: GrazerCostObserver,
 ): SimulationState {
   const observationLimit = getSimulationObservationLimit(s);
   if (resourceObserver && (!Number.isInteger(resourceObserver.cell) || resourceObserver.cell < 0 || resourceObserver.cell >= GRID_CELLS))
@@ -1021,7 +1042,9 @@ export function stepSimulation(
       (s.engineVersion === LEGACY_ENGINE_VERSION ? social : Math.min(social, 3));
     if (s.engineVersion !== LEGACY_ENGINE_VERSION) cost = Math.max(1, cost);
     if (s.config.environment.hazard === "crowding") cost += neighbors(i).filter((x) => s.guild[x]).length * 0.25;
-    n.energy[destination] = Math.min(MAX_ENERGY, s.energy[i] + gain - cost);
+    const energyAfterGrossCost = s.energy[i] + gain - cost;
+    const energyAfterUpperCap = Math.min(MAX_ENERGY, energyAfterGrossCost);
+    n.energy[destination] = energyAfterUpperCap;
     if (n.energy[destination] <= 0 || n.age[destination] > 190) {
       n.events.push({
         kind: "death",
@@ -1034,8 +1057,23 @@ export function stepSimulation(
       n.guild[destination] = n.occupied[destination] = 0;
       n.energy[destination] = 0;
       deaths++;
+      grazerCostObserver?.({
+        generation: n.generation, organismId: s.organismId[i], from: i, destination,
+        moved: destination !== i, energyBefore: s.energy[i], feedingGain: gain,
+        movementCost: moveCost, nonMovementCost: cost - moveCost, grossCost: cost,
+        energyAfterGrossCost, energyAfterUpperCap, energyDeltaAtDebit: energyAfterUpperCap - s.energy[i],
+        energyAfterDeathHandling: n.energy[destination], deathHandled: true,
+        lowerClampAffected: energyAfterUpperCap < 0,
+      });
       continue;
     }
+    grazerCostObserver?.({
+      generation: n.generation, organismId: s.organismId[i], from: i, destination,
+      moved: destination !== i, energyBefore: s.energy[i], feedingGain: gain,
+      movementCost: moveCost, nonMovementCost: cost - moveCost, grossCost: cost,
+      energyAfterGrossCost, energyAfterUpperCap, energyDeltaAtDebit: energyAfterUpperCap - s.energy[i],
+      energyAfterDeathHandling: n.energy[destination], deathHandled: false, lowerClampAffected: false,
+    });
     const empty = neighbors(destination).filter((x) => !s.guild[x] && !n.guild[x]);
     const threshold = reproductionThreshold(n, destination, strat);
     if (empty.length && n.energy[destination] >= threshold) {
