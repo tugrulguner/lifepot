@@ -1093,3 +1093,42 @@ html[data-theme="dark"] .primary-button, html[data-theme="dark"] .question-foote
   .overview-example { padding-bottom:24px; }
 }
 @media(max-width:370px) { .overview-hero { gap:8px; } }
+.mobility-trial-shell { min-height: 100vh; padding: 0 24px 48px; color: var(--mp-ink); background: var(--mp-canvas); font: 16px/1.55 var(--mp-font); }
+.mobility-trial-header { min-height: 64px; max-width: 1180px; margin: auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--mp-border); font-size: 14px; }
+.mobility-trial-header a { color: var(--mp-accent); }.mobility-trial-header span,.mobility-eyebrow { color: var(--mp-muted); font: 600 12px/1.4 var(--mp-code-font); letter-spacing: .08em; }
+.mobility-trial-intro { max-width: 850px; margin: 48px auto 28px; }.mobility-trial-intro h1 { margin: 8px 0 12px; font-size: clamp(30px, 5vw, 46px); line-height: 1.12; }.mobility-trial-intro p:last-child { color: var(--mp-muted); }
+.mobility-controls { max-width: 1180px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: end; gap: 12px; padding: 16px; border: 1px solid var(--mp-border); border-radius: 6px; background: var(--mp-surface); }
+.mobility-controls label { display: grid; gap: 5px; font-size: 13px; color: var(--mp-muted); }.mobility-controls input,.mobility-controls select,.mobility-controls button { min-height: 42px; padding: 8px 12px; border: 1px solid var(--mp-border); border-radius: 5px; color: var(--mp-ink); background: var(--mp-canvas); font: inherit; }.mobility-controls input { width: 100px; }.mobility-controls button { cursor: pointer; font-weight: 600; }.mobility-controls button:hover { border-color: var(--mp-accent); }.mobility-controls button:focus-visible,.mobility-controls select:focus-visible,.mobility-controls input:focus-visible,.mobility-trial-header a:focus-visible { outline: 3px solid var(--mp-accent); outline-offset: 2px; }
+.mobility-reset-note { max-width: 1180px; margin: 10px auto 22px; color: var(--mp-muted); font-size: 13px; }.mobility-trial-grid { display: grid; grid-template-columns: minmax(280px, 1fr) minmax(280px, 1fr); gap: 20px; max-width: 1180px; margin: auto; align-items: start; }.mobility-board-panel,.mobility-family-panel,.mobility-study-note { padding: 18px; border: 1px solid var(--mp-border); border-radius: 6px; background: var(--mp-surface); }.mobility-board-panel h2,.mobility-family-panel h2 { margin: 0 0 12px; font-size: 20px; }.mobility-board { display: block; width: 100%; height: auto; aspect-ratio: 1; border: 1px solid var(--mp-border); image-rendering: pixelated; }.mobility-board-panel > p,.mobility-family-panel > p,.mobility-study-note p { color: var(--mp-muted); font-size: 14px; }.mobility-family-list { display: grid; gap: 8px; max-height: 410px; overflow: auto; }.mobility-family-list article { display: grid; gap: 4px; padding: 12px; border: 1px solid var(--mp-border); border-radius: 5px; font-size: 13px; }.mobility-family-list article span { color: var(--mp-muted); }.mobility-family-panel h3 { margin: 18px 0 4px; font-size: 16px; }.mobility-study-note { max-width: 1180px; margin: 18px auto 0; }.mobility-study-note strong { font-size: 15px; }
+@media (max-width: 700px) { .mobility-trial-shell { padding: 0 14px 30px; }.mobility-trial-header { min-height: 56px; font-size: 12px; }.mobility-trial-header span { font-size: 9px; }.mobility-trial-intro { margin: 30px auto 20px; }.mobility-controls { align-items: stretch; padding: 12px; }.mobility-controls label { flex: 1 1 42%; }.mobility-controls select { width: 100%; }.mobility-controls button { flex: 1 1 42%; }.mobility-trial-grid { grid-template-columns: minmax(0, 1.1fr) minmax(260px, .9fr); gap: 16px; }.mobility-board-panel,.mobility-family-panel { padding: 13px; } }
+.mobility-trial-grid { grid-template-columns: minmax(0, 1.15fr) minmax(280px, .85fr); }
+.mobility-family-panel details > summary { min-height: 44px; padding: 10px 0; cursor: pointer; color: var(--mp-accent); font-weight: 650; }
+.mobility-family-panel details > summary:focus-visible { outline: 3px solid var(--mp-accent); outline-offset: 2px; }
+@media (max-width: 700px) { .mobility-trial-grid { grid-template-columns: minmax(0, 1fr); } }
+.mobility-board { cursor: crosshair; background: #9baba4; }
+.mobility-board-panel > p.mobility-current-story, .mobility-family-panel > p.mobility-current-story { margin: 8px 0 12px; padding: 10px 12px; border-left: 3px solid #79ebc3; background: #071813; color: #edf7f2; font-size: 13px; }
+.mobility-story { min-height: 3em; padding: 10px 12px; border-left: 3px solid var(--mp-accent); background: var(--mp-raised); }
+.mobility-seed-error { max-width: 1180px; margin: 10px auto; color: var(--mp-error); }
+.mobility-family-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 12px 0; font-size: 13px; }
+.mobility-family-nav button, .mobility-family-list article > button { min-height: 40px; border: 1px solid var(--mp-border); border-radius: 5px; padding: 6px 10px; background: var(--mp-surface); color: var(--mp-ink); cursor: pointer; text-align: left; }
+.mobility-family-nav button:disabled { opacity: .5; cursor: default; }
+.mobility-family-list article > button[aria-pressed="true"] { outline: 2px solid #79ebc3; outline-offset: 1px; }
+.mobility-family-list article > button:focus-visible, .mobility-family-nav button:focus-visible { outline: 3px solid var(--mp-accent); outline-offset: 2px; }
+.mobility-family-list { max-height: 340px; }
+.mobility-family-panel details ol { max-height: 220px; overflow: auto; padding-left: 22px; }
+.mobility-family-panel details li { padding: 3px 0; }
+.mobility-trial-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 700px) {
+  .mobility-trial-grid { grid-template-columns: minmax(0,1fr); gap: 12px; }
+  .mobility-board-panel, .mobility-family-panel { min-width: 0; padding: 10px; }
+  .mobility-board-panel h2, .mobility-family-panel h2 { font-size: 18px; }
+  .mobility-trial-intro { margin: 10px auto; }
+  .mobility-trial-intro h1 { font-size: 26px; margin: 4px 0; }
+  .mobility-trial-intro p { margin: 4px 0; }
+  .mobility-trial-intro p:last-child { font-size: 14px; }
+  .mobility-controls { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); padding:8px; gap:6px; }
+  .mobility-controls > * { min-width:0; }
+  .mobility-controls input,.mobility-controls select,.mobility-controls button { min-width:0; width:100%; padding:4px; }
+  .mobility-controls button { font-size:14px; }
+  .mobility-reset-note { margin:6px auto 10px; }
+}

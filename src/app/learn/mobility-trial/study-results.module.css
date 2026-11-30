@@ -1,0 +1,8 @@
+.study { max-width: 58rem; margin: 1.5rem auto 3rem; padding: 1rem clamp(1rem, 4vw, 2rem); line-height: 1.55; }
+.study h2 { line-height: 1.2; }
+.study details { margin: .5rem 0 1.25rem; }
+.study summary { cursor: pointer; text-decoration: underline; text-underline-offset: .2em; }
+.study table { width: 100%; max-width: 32rem; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.study caption { padding: .6rem 0; text-align: left; }
+.study td, .study th { padding: .3rem; text-align: right; border-bottom: 1px solid currentColor; }
+.study th:first-child { text-align: left; }
