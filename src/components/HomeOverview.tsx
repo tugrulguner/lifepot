@@ -14,6 +14,7 @@ export function HomeOverview() {
         <nav className="overview-actions" aria-label="Explore LifePot">
           <Link className="overview-primary" href="/experiment" prefetch={false}>Play LifePot <span aria-hidden="true">→</span></Link>
           <Link className="overview-secondary" href="/play/example" prefetch={false}>Play example</Link>
+          <Link className="overview-secondary" href="/experiment/bonds" prefetch={false}>Explore bond habitat</Link>
         </nav>
         <div className="creator-row"><p className="overview-credit">
           <a href="https://tugrul.modepot.io/">Created by Tugrul Guner</a>
