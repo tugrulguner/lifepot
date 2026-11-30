@@ -6,7 +6,7 @@ Generated from the frozen `BOND-COHORT-DESIGN.md` on `lifepot-bonds-1`; no engin
 - Worlds: 60; old-record corroborations: 60; unavailable enrollment: 0.
 - Estimable within-world contrasts: 18; unavailable worlds (no eligible pairs): 42.
 - Equal-weighted mean score over estimable worlds: -0.092465.
-- Of 1471 enrolled groups, 21 had a first partition with confirmed viable daughters. Across estimable worlds, 1 comparisons favored the higher group mean, 3 favored the lower, and 14 had a zero net score.
+- Of 1471 enrolled groups, 21 had a first partition with confirmed viable daughters, yielding 42 daughter pieces. Of the 18 estimable worlds, the score was positive in 1, negative in 3, and zero in 14.
 - Score is (concordant − discordant) / all eligible same-size, unequal-mean-propensity pairs; outcome ties remain in the denominator.
 - Group rows retain all generation-90 enrolled components and identity lists; status distinguishes follow-up/censoring. Solitary enrollment counts and final living population are separate.
 - The result is descriptive, not evidence of group-level selection, inherited group fitness, adaptation, or causality.
