@@ -41,7 +41,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@v7
       - name: Trust this mounted checkout
@@ -53,9 +53,10 @@ jobs:
       - run: npm ci
       # Test discovery imports embedded guides before Playwright starts Next.js.
       - run: npm run predev
-      - run: npm run test:e2e -- --shard="$PLAYWRIGHT_SHARD/2"
+      - run: npm run test:e2e -- --shard="$PLAYWRIGHT_SHARD/$PLAYWRIGHT_SHARD_COUNT"
         env:
           PLAYWRIGHT_SHARD: ${{ matrix.shard }}
+          PLAYWRIGHT_SHARD_COUNT: ${{ strategy.job-total }}
 
   # Keep the existing check name and fail closed on a failed/skipped dependency.
   verify:
