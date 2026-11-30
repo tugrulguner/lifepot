@@ -8,23 +8,25 @@ import styles from './BondStudy.module.css';
 // A worked example, not a random or representative world: first qualifying inherited run in panel order.
 const example = study.conditions.find(row => row.mode === 'inherited' && row.firstConfirmed);
 const pauseForPaint = () => new Promise<void>(resolve => window.setTimeout(resolve, 0));
-export default function BondStudy({onVisit}: {onVisit:(frame:BondFrame,id:number)=>void}) {
+export default function BondStudy({currentIntent,onVisit}: {currentIntent:()=>number; onVisit:(frame:BondFrame,id:number)=>void}) {
   const [busy,setBusy] = useState(false), [error,setError] = useState('');
   const active = useRef(true);
   useEffect(() => {active.current = true; return () => {active.current = false;};},[]);
   const e = example?.firstConfirmed;
   async function visit(generation:number,id:number) {
     if (!example || busy) return;
+    const started = currentIntent();
+    const stillWanted = () => active.current && started === currentIntent();
     setBusy(true); setError('');
     try {
       let frame = createBondHabitat(example.seed,'inherited',example.food === 'rich'?'rich':'scarce');
       while (frame.world.generation < generation && frame.world.outcome === 'running') {
         frame = stepBondHabitat(frame);
-        if (frame.world.generation % 12 === 0) {await pauseForPaint(); if (!active.current) return;}
+        if (frame.world.generation % 12 === 0) {await pauseForPaint(); if (!stillWanted()) return;}
       }
       if (frame.world.generation !== generation || !frame.propensity.has(id)) throw new Error('Recorded focus unavailable');
-      if (active.current) onVisit(frame,id);
-    } catch {if (active.current) setError('This observation could not be reconstructed. Your current world is unchanged.');}
+      if (stillWanted()) onVisit(frame,id);
+    } catch {if (stillWanted()) setError('This observation could not be reconstructed. Your current world is unchanged.');}
     finally {if (active.current) setBusy(false);}
   }
   return <section className={styles.study} aria-label="Fragment study"><h2>When does a split become more than a broken bond?</h2><p>Two cells can drift apart and never form another group. Here we asked more: did each separated piece stay bonded for ten generations and add a daughter of its own?</p>

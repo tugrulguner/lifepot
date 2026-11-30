@@ -69,6 +69,8 @@ export default function BondHabitat() {
   const [playing, setPlaying] = useState(false), [selected, setSelected] = useState<number | null>(null), [message, setMessage] = useState("Select an organism on the board to follow its connected bonds.");
   const [releasedIds, setReleasedIds] = useState<number[]>([]);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const habitatIntent = useRef(0);
+  const invalidateStudyVisit = () => { habitatIntent.current++; };
   const ended = frame.world.generation >= 180 || frame.world.outcome === "extinct";
   const focus = useMemo(() => selected === null ? new Set<number>() : familyIds(selected, frame.bonds), [selected, frame.bonds]);
   const idToCell = useMemo(() => indexOrganisms(frame.world), [frame.world]);
@@ -140,7 +142,7 @@ export default function BondHabitat() {
     ...frame.formed.slice(0, 4).map(b => `Bond formed: ${b.parent} → ${b.daughter}`),
   ];
   return <>
-    <main className={styles.page}>
+    <main className={styles.page} onClickCapture={invalidateStudyVisit} onChangeCapture={invalidateStudyVisit} onKeyDownCapture={invalidateStudyVisit}>
     <header className={styles.header}><div><p className={styles.kicker}>LOCAL FIXED-RULE EXPERIMENT</p><h1>Bond habitat</h1><p>Follow a cell division. Can the pieces grow after a bond breaks?</p></div><Link href="/">← LifePot home</Link></header>
     <section className={styles.layout} aria-label="Bond habitat experiment">
       <div className={styles.boardWrap}><div className={styles.boardTop}><strong>Habitat · generation {generation} / 180</strong><span>{frame.world.stats.population} alive</span></div><canvas ref={canvasRef} className={styles.board} role="application" tabIndex={0} aria-label="50 by 50 habitat board; click an organism to follow its bonded family, or use arrow keys to move to an occupied neighbor" onClick={selectBoardCell} onKeyDown={moveBoardFocus} />
@@ -167,6 +169,6 @@ export default function BondHabitat() {
       </aside>
     </section>
     </main>
-    <BondStudy onVisit={adoptStudyFrame} />
+    <BondStudy currentIntent={() => habitatIntent.current} onVisit={adoptStudyFrame} />
   </>;
 }
