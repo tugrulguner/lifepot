@@ -45,6 +45,7 @@ main.starterReview { overflow: clip; }
   box-shadow: 0 0.4rem 1.2rem rgb(0 0 0 / 22%);
 }
 
+.patchStatus { min-height: 2.8em; display: block; clear: both; font-size: .875rem; line-height: 1.4; color: var(--mp-ink); }
 .mobileMarkKey { display: none; }
 .viewOptions { display: none; }
 @media (max-width: 600px) {

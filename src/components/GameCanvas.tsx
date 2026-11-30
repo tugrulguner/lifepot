@@ -70,6 +70,7 @@ import { createRunEvidence, followRunLineage, observeRun, type RunEvidence } fro
 import { accumulateResourceFlow, type ResourceFlowInterval } from "@/game/resource-flow-interval";
 import type { SpeciesId } from "@/game/rules";
 import { FamilyHeader } from "./FamilyHeader";
+import { advanceWatch, pickPatch, type PatchWatch } from "@/game/live-patch";
 import { cellAtPoint } from "@/game/inspection";
 import { boundCamera, cameraViewportRects, followCamera, NEUTRAL_CAMERA, screenToWorld, type Camera, type FollowTarget } from "@/game/camera";
 import { visualProgress, spriteCullExtent, crossedWorldEdge } from "@/game/visual-transition";
@@ -166,7 +167,7 @@ function seedFromHash(hash: string) {
 function title(v: string) {
   return v.replaceAll("_", " ").replace(/^./, (c) => c.toUpperCase());
 }
-function draw(canvas: HTMLCanvasElement, state: SimulationState, selected: number | null, followed: number | null, effects: TimedOrganismEvent[] = [], now = 0, focusedSpecies: SpeciesId | null = null, camera: Camera = NEUTRAL_CAMERA, showHazards = true, previous: ReadonlyMap<number, readonly [number, number]> = new Map(), progress = 1, eventProgress = progress, trackedFoodIndex: number | null = null) {
+function draw(canvas: HTMLCanvasElement, state: SimulationState, selected: number | null, followed: number | null, effects: TimedOrganismEvent[] = [], now = 0, focusedSpecies: SpeciesId | null = null, camera: Camera = NEUTRAL_CAMERA, showHazards = true, previous: ReadonlyMap<number, readonly [number, number]> = new Map(), progress = 1, eventProgress = progress, trackedFoodIndex: number | null = null, patchCells?: readonly number[]) {
   const rect = canvas.getBoundingClientRect(),
     dpr = Math.min(devicePixelRatio || 1, 2);
   // Detached or hidden boards have no drawable interior; resize will repaint.
@@ -303,6 +304,21 @@ function draw(canvas: HTMLCanvasElement, state: SimulationState, selected: numbe
     c.strokeStyle = event.kind === "birth" ? "#ffffff" : event.kind === "death" ? "#ff8877" : "#ffd65c";
     c.lineWidth = pitch * .08; c.stroke();
   }
+  if (patchCells?.length) {
+    const cells = new Set(patchCells);
+    c.beginPath(); c.globalAlpha = 1; c.setLineDash([]);
+    for (const index of cells) {
+      const x = index % GRID_SIZE, y = Math.floor(index / GRID_SIZE), l = pad + x*cw, t = pad + y*ch;
+      const edge = (nx:number, ny:number, x1:number,y1:number,x2:number,y2:number) => {
+        if (nx>=0 && nx<GRID_SIZE && ny>=0 && ny<GRID_SIZE && cells.has(ny*GRID_SIZE+nx)) return;
+        c.moveTo(x1,y1); c.lineTo(x2,y2);
+      };
+      edge(x-1,y,l,t,l,t+ch); edge(x+1,y,l+cw,t,l+cw,t+ch);
+      edge(x,y-1,l,t,l+cw,t); edge(x,y+1,l,t+ch,l+cw,t+ch);
+    }
+    c.strokeStyle="#161328"; c.lineWidth=4/camera.zoom; c.stroke();
+    c.strokeStyle="#ffe483"; c.lineWidth=2.25/camera.zoom; c.stroke();
+  }
   if (trackedFoodIndex !== null) {
     const x = trackedFoodIndex % GRID_SIZE, y = Math.floor(trackedFoodIndex / GRID_SIZE);
     const left = pad + x * cw, top = pad + y * ch, size = Math.min(cw, ch);
@@ -328,6 +344,11 @@ function World({ foodControl, foodAccounting = null, state, selected, followed, 
   useEffect(() => {
     if (foodTracking) ref.current?.focus({ preventScroll: true });
   }, [foodTracking]);
+  const [watch, setWatch] = useState<PatchWatch | null>(null);
+  if (watch && foodTracking) setWatch(null);
+  else if (watch && 'frame' in watch && watch.frame.generation !== state.generation) setWatch(advanceWatch(watch,state));
+  const patchCells = watch && 'patch' in watch ? watch.patch.cells : undefined;
+  const patchStatus = watch && ('notice' in watch ? watch.notice : `Gen ${watch.frame.generation}: ${watch.patch.cells.length} occupied cells; ${watch.patch.organismIds.filter(id=>watch.originals.has(id)).length} of ${watch.originals.size} original members remain.`);
   const foodSelection = foodControl?.pin ?? null;
   const currentFood = foodSelection ? state.resources[foodSelection.index] : null;
   const foodDelta = foodSelection && currentFood !== null ? currentFood - foodSelection.food : null;
@@ -441,13 +462,13 @@ function World({ foodControl, foodAccounting = null, state, selected, followed, 
       last.current=state;
     }
     let frame=0, disposed=false;
-    const paint=()=>{if(disposed)return;cancelAnimationFrame(frame);frame=0;const now=performance.now();effects.current=updateEventEffects(effects.current,[],now,reduced);if(ref.current)draw(ref.current,state,validTarget?.kind === "organism" && tracked ? state.organismId.findIndex(id => id === validTarget.id) : selected,followed,effects.current,now,focusedSpecies,view,showHazards,previousPositions.current,visualProgress(now-transitionStart.current).movement,visualProgress(now-transitionStart.current).event,foodTracking ? foodSelection?.index ?? null : null);if(effects.current.length || now-transitionStart.current<450)frame=requestAnimationFrame(paint);};
+    const paint=()=>{if(disposed)return;cancelAnimationFrame(frame);frame=0;const now=performance.now();effects.current=updateEventEffects(effects.current,[],now,reduced);if(ref.current)draw(ref.current,state,validTarget?.kind === "organism" && tracked ? state.organismId.findIndex(id => id === validTarget.id) : selected,followed,effects.current,now,focusedSpecies,view,showHazards,previousPositions.current,visualProgress(now-transitionStart.current).movement,visualProgress(now-transitionStart.current).event,foodTracking ? foodSelection?.index ?? null : null, patchCells);if(effects.current.length || now-transitionStart.current<450)frame=requestAnimationFrame(paint);};
     paint();
     const o = new ResizeObserver(paint);o.observe(ref.current);
     const themeObserver = new MutationObserver(() => paint());
     themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     return () => {disposed=true;o.disconnect();themeObserver.disconnect();cancelAnimationFrame(frame);};
-  }, [state, selected, followed, focusedSpecies, view, validTarget, tracked, showHazards, foodTracking, foodSelection]);
+  }, [state, selected, followed, focusedSpecies, view, validTarget, tracked, showHazards, foodTracking, foodSelection, patchCells]);
   return (
     <>
     <canvas
@@ -467,6 +488,10 @@ function World({ foodControl, foodAccounting = null, state, selected, followed, 
         if (e.key === "+" || e.key === "=") { e.preventDefault(); zoom(.5); return; }
         if (e.key === "-") { e.preventDefault(); zoom(-.5); return; }
         if (e.key === "0") { e.preventDefault(); reset(); return; }
+        if (watch && !foodTracking && e.key === "Enter") {
+          e.preventDefault(); const index = selected !== null && state.guild[selected] ? selected : state.guild.findIndex(Boolean);
+          setWatch(pickPatch(state,index)); return;
+        }
         const delta: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
         const trackedIndex = foodSelection?.index ?? selected ?? Math.floor(state.guild.length / 2);
         if (foodTracking && e.key === "Enter") { e.preventDefault(); foodControl?.select({ index: trackedIndex, generation: state.generation, food: state.resources[trackedIndex] }); return; }
@@ -507,7 +532,7 @@ function World({ foodControl, foodAccounting = null, state, selected, followed, 
         if (x < 18 || y < 18 || x >= rect.width - 18 || y >= rect.height - 18) return;
         const point = screenToWorld({ x, y }, { ...view, x: view.x * (rect.width - 36), y: view.y * (rect.height - 36) }, rect);
         const index = cellAtPoint(point.x, point.y, rect.width, rect.height);
-        if (index !== null) { if (foodTracking) foodControl?.select({ index, generation: state.generation, food: state.resources[index] }); else onInspect(index); }
+        if (index !== null) { if (watch && !foodTracking) setWatch(pickPatch(state,index)); else if (foodTracking) foodControl?.select({ index, generation: state.generation, food: state.resources[index] }); else onInspect(index); }
       }}
       role="img"
       aria-label={`Ecosystem generation ${state.generation}; ${state.stats.population} organisms`}
@@ -527,10 +552,18 @@ function World({ foodControl, foodAccounting = null, state, selected, followed, 
         <button aria-label="More camera options" onClick={() => { const options = document.getElementById(cameraOptionsId); options?.scrollIntoView({ block: "start" }); options?.focus({ preventScroll: true }); }}>Options</button>
       </div>
       <p id={cameraHintId} className="camera-hint">{canFollowFamily ? `Family #${followed} pinned. Follow family keeps it in view.` : followed !== null ? `Family #${followed} has no living members. Inspect another creature to pin a family.` : "Pause and inspect a creature, then pin its family to follow."}</p>
+      {watch && <output className={gameplayStyles.patchStatus} aria-label="Habitat patch tracking">{patchStatus}</output>}
     </section>
     <section id={cameraOptionsId} className="camera-tools camera-options" aria-label="Camera options" tabIndex={-1}>
       <div className="camera-buttons">
         {[2, 5, 10].map(magnification => <button key={magnification} aria-label={`${magnification}× magnification`} aria-pressed={view.zoom === magnification} onClick={() => { zoom(magnification - view.zoom); returnToWorld(); }}>{magnification}×</button>)}
+        {foodControl && <button aria-label="Track occupied habitat patch" aria-pressed={!!watch} onClick={() => {
+          if (watch) {setWatch(null); return;}
+          if (foodTracking) foodControl.toggle();
+          setWatch({notice:"Select an occupied patch: tap a cell or press Enter on the board."});
+          ref.current?.focus({preventScroll:true});
+          requestAnimationFrame(() => ref.current?.scrollIntoView({block:"center"}));
+        }}>Follow occupied patch</button>}
         <button aria-pressed={showHazards} onClick={() => setShowHazards(!showHazards)}>Hazard shading</button>
         <button aria-pressed={dragEnabled} disabled={view.zoom <= 1} onClick={() => { setDragEnabled(!dragEnabled); returnToWorld(); }}>Drag to pan</button>
         <button aria-label="Follow organism with camera" disabled={selected === null || !state.guild[selected]} onClick={() => { if (selected !== null && state.guild[selected]) { follow({ kind: "organism", id: state.organismId[selected] }); returnToWorld(); } }}>Follow organism</button>

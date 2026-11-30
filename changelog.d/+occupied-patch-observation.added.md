@@ -1,0 +1,1 @@
+Follow a connected patch of occupied cells and see how many of its original organisms remain. Tracking stops when a split, merger, loss or gap prevents an unambiguous match; proximity alone is not evidence of a biological group.

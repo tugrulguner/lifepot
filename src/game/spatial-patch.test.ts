@@ -1,0 +1,12 @@
+import { describe, expect, it } from "vitest";
+import { matchSpatialPatches, spatialComponents, type SpatialPatchFrame } from "./spatial-patch";
+const frame = (generation: number, cells: number[], ids = cells, food = true): SpatialPatchFrame => ({ generation, width: 5, organismAt: new Map(cells.map((cell, i) => [cell, ids[i]])), ...(food ? { foodAt: new Map(cells.map(cell => [cell, cell + 1])) } : {}) });
+describe("spatial patches", () => {
+  it("connects four-neighbor sites across torus seams", () => { expect(spatialComponents(frame(0, [4, 0]))).toHaveLength(1); expect(spatialComponents(frame(0, [4, 12]))).toHaveLength(2); });
+  it("continues a pure translation by retained IDs, independently of site overlap", () => { expect(matchSpatialPatches(frame(0, [6, 7], [1, 2]), frame(1, [11, 12], [1, 2])).links[0]).toMatchObject({ status: "continued", overlap: 0, sharedIds: 2, jaccard: 0 }); });
+  it("continues stable locations through complete ID turnover", () => { expect(matchSpatialPatches(frame(1, [6, 7], [1, 2]), frame(2, [6, 7], [3, 4])).links[0]).toMatchObject({ status: "continued", overlap: 2, sharedIds: 0 }); });
+  it("labels all one-to-many and many-to-one edges", () => { const split = matchSpatialPatches(frame(0, [6, 7, 8, 9]), frame(1, [6, 7, 9, 14])).links; expect(split.filter(x => x.from).map(x => x.status)).toEqual(["split", "split"]); const merge = matchSpatialPatches(frame(0, [6, 7, 9, 14]), frame(1, [6, 7, 8, 9])).links.filter(x => x.to); expect(merge.map(x => x.status)).toEqual(["merge", "merge"]); });
+  it("labels both sides of many-to-many matches ambiguous without tie-breaking", () => { const links = matchSpatialPatches(frame(0, [6, 8], [1, 2]), frame(1, [6, 8], [2, 1])).links; expect(links).toHaveLength(4); expect(links.every(x => x.status === "ambiguous")).toBe(true); });
+  it("handles empty/lost/new patches and does not invent absent food values", () => { expect(matchSpatialPatches(frame(0, [6]), frame(1, [])).links[0].status).toBe("lost"); expect(matchSpatialPatches(frame(0, []), frame(1, [6])).links[0].status).toBe("new"); expect(spatialComponents(frame(0, [6], [1], false))[0]).toMatchObject({ foodTotal: null, foodMean: null }); expect(spatialComponents(frame(0, [6]))[0]).toMatchObject({ foodTotal: 7, foodMean: 7 }); });
+  it("rejects non-adjacent samples", () => { expect(() => matchSpatialPatches(frame(0, [6]), frame(2, [6]))).toThrow(/adjacent/); });
+});
