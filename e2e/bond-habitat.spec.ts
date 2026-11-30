@@ -7,7 +7,8 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 900 
     const errors: string[] = [], apiRequests: string[] = [];
     page.on("pageerror", error => errors.push(error.message));
     page.on("request", request => { if (new URL(request.url()).pathname.startsWith("/api/")) apiRequests.push(request.url()); });
-    await page.goto("/experiment/bonds");
+    await page.goto("/");
+    await page.getByRole("link", {name:"Explore bond habitat",exact:true}).click();
     await expect(page.getByRole("heading", { name: "Bond habitat" })).toBeVisible();
     const board = page.getByRole("application", { name: /50 by 50 habitat board/ });
     const boardDetails = page.getByRole("region", { name: "Live bond and event details" });

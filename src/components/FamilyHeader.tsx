@@ -55,7 +55,7 @@ export function FamilyHeader({ children, feedbackPath = "/play", skipTarget }: {
       </nav>
       <FeedbackLink path={feedbackPath} />
       <nav aria-label="LifePot navigation" className="family-menu-product">
-        <Link href="/">Overview</Link><Link href="/learn">Documentation</Link><Link href="/play">Play</Link><Link href="/experiment/bonds">Bond habitat experiment</Link>
+        <Link href="/">Overview</Link><Link href="/learn">Documentation</Link><Link href="/play">Play</Link>
       </nav>
     </section>
   </>;
