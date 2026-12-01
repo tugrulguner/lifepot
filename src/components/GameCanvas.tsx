@@ -70,7 +70,9 @@ import { createRunEvidence, followRunLineage, observeRun, type RunEvidence } fro
 import { accumulateResourceFlow, type ResourceFlowInterval } from "@/game/resource-flow-interval";
 import type { SpeciesId } from "@/game/rules";
 import { FamilyHeader } from "./FamilyHeader";
-import { advanceWatch, pickPatch, type PatchWatch } from "@/game/live-patch";
+import { advanceWatch, pickPatch, type PatchWatch } from '@/game/live-patch';
+import { startFoodFamilyFork, stepFoodFamilyFork, type FoodFamilyFork } from '@/game/food-family-fork';
+import { FoodFamilyForkEntry, FoodFamilyForkView, isLivingGrazer } from './FoodFamilyFork';
 import { cellAtPoint } from "@/game/inspection";
 import { boundCamera, cameraViewportRects, followCamera, NEUTRAL_CAMERA, screenToWorld, type Camera, type FollowTarget } from "@/game/camera";
 import { visualProgress, spriteCullExtent, crossedWorldEdge } from "@/game/visual-transition";
@@ -673,6 +675,8 @@ export function GameCanvas({ initialEntry = "setup" }: { initialEntry?: "setup" 
     [seed, setSeed] = useState(0),
     [simulation, setSimulation] = useState<SimulationState | null>(null),
     [paused, setPaused] = useState(false),
+    [foodFamilyFork, setFoodFamilyFork] = useState<FoodFamilyFork | null>(null),
+    [foodForkPaused, setFoodForkPaused] = useState(true),
     [selected, setSelected] = useState<number | null>(null),
     [followed, setFollowed] = useState<number | null>(null),
     [speed, setSpeed] = useState<PlaybackSpeed>("slow"),
@@ -725,6 +729,8 @@ export function GameCanvas({ initialEntry = "setup" }: { initialEntry?: "setup" 
   const begin = useCallback(
     (a: SetupAnswers, c: LifeConfig, s: number, replay?: ReplayData, fixedHabitat = false) => {
       cancelExample();
+      setFoodFamilyFork(null);
+      setFoodForkPaused(true);
       setRecordedMoment(null); setRecordedCell(null); setRecordedFamily(null); setRecordedCamera("");
       const initial = fixedHabitat && !replay ? createFixedHabitat({ seed: s, config: c }) : createSimulation({ seed: s, config: c, engineVersion: replay?.engineVersion }),
         l = replay?.ledger ?? [];
@@ -1217,6 +1223,15 @@ export function GameCanvas({ initialEntry = "setup" }: { initialEntry?: "setup" 
     playerEventsRef.current=[...playerEventsRef.current,accepted];setPlayerEvents(playerEventsRef.current);setPlayerBinding(null);
     setEvent(`Player accepted ${title(proposal.pressure)}; starts at generation ${accepted.generation}. The world remains paused.`);
   }
+  useEffect(() => {
+    if (!foodFamilyFork || foodFamilyFork.done || foodForkPaused) return;
+    const timer = setTimeout(() => {
+      const next = stepFoodFamilyFork(foodFamilyFork);
+      setFoodFamilyFork(next);
+      if (next.done) setFoodForkPaused(true);
+    }, 220);
+    return () => clearTimeout(timer);
+  }, [foodFamilyFork, foodForkPaused]);
   if (initialEntry === "example" && stage === "simulation" && !simulation) return <main className="simulation-shell" aria-busy={!exampleLoadError}><section id="play-content" tabIndex={-1} className="run-status" aria-label="Recorded example"><h1>The little pond</h1>{exampleLoadError ? <><p role="alert">{exampleLoadError}</p><button type="button" onClick={() => { setExampleLoadError(""); setExampleRetry(value => value + 1); }}>Retry loading example</button><p><a href="/experiment">Open the experiment workspace</a></p></> : <p role="status" aria-live="polite">Loading the recorded world…</p>}</section></main>;
   if (stage === "questions") {
     const q = QUESTIONS[qi];
@@ -1417,6 +1432,27 @@ export function GameCanvas({ initialEntry = "setup" }: { initialEntry?: "setup" 
     window.scrollTo(0, 0);
     document.querySelector<HTMLCanvasElement>(".life-canvas")?.focus({ preventScroll: true });
   };
+  const startFoodFork = () => {
+    if (!simulation || policy !== "fixed" || replayMode || simulation.outcome !== "running" || habitatSaving || habitatSavingRef.current || !paused || deciding || playerBinding) return;
+    const selectedGrazer = selected !== null && isLivingGrazer(simulation, selected) ? selected : -1;
+    const founderCell = selectedGrazer >= 0 ? selectedGrazer : simulation.guild.findIndex((alive, index) => alive !== 0 && isLivingGrazer(simulation, index));
+    if (founderCell < 0) { setNotice("There is no living grazer to choose for this food-family comparison."); return; }
+    try {
+      const fork = startFoodFamilyFork(simulation, simulation.organismId[founderCell], policy);
+      setFoodFamilyFork(fork);
+      setFoodForkPaused(true);
+      setPaused(true);
+      setNotice("");
+      requestAnimationFrame(() => {
+        const panel = document.querySelector<HTMLElement>("[data-food-family-fork='true']");
+        const board = panel?.querySelector<HTMLCanvasElement>("canvas");
+        board?.scrollIntoView({ block: "center" });
+        panel?.focus({ preventScroll: true });
+      });
+    } catch (error) {
+      setNotice(error instanceof Error ? `Food-family comparison unavailable: ${error.message}` : "Food-family comparison unavailable.");
+    }
+  };
   const inspectDetails = () => document.getElementById("creature-inspector")?.scrollIntoView({ behavior: "smooth", block: "start" });
   const investigateOutcome = () => {
     setShowResults(true);
@@ -1446,6 +1482,7 @@ export function GameCanvas({ initialEntry = "setup" }: { initialEntry?: "setup" 
   };
   const active = activeDecisionForGeneration(ledger, simulation.generation),
     resources = Math.round(simulation.stats.resources / 2500);
+  if (foodFamilyFork) return <main className={`simulation-shell ${gameplayStyles.shell} ph-no-capture`} data-ph-no-capture="true"><FoodFamilyForkView fork={foodFamilyFork} paused={foodForkPaused} onTogglePlayback={() => setFoodForkPaused(value => !value)} onStep={() => { if (foodForkPaused) setFoodFamilyFork(current => current ? stepFoodFamilyFork(current) : null); }} onReturn={() => { setFoodFamilyFork(null); setFoodForkPaused(true); setPaused(true); requestAnimationFrame(() => { const entry = document.querySelector<HTMLButtonElement>("[data-food-family-fork-entry]"); entry?.scrollIntoView({ block: "center" }); entry?.focus({ preventScroll: true }); }); }} /></main>;
   return (
     <main className={`simulation-shell ${gameplayStyles.shell}${complete ? ` ${gameplayStyles.completed}` : ""}${playerBinding ? ` ${gameplayStyles.proposing}` : ""}${simulation.fixedHabitat || originWorldId || parentWorldId ? " ph-no-capture" : ""}`} data-ph-no-capture={simulation.fixedHabitat || originWorldId || parentWorldId ? true : undefined}>
       <section id="play-content" tabIndex={-1} className="run-status" aria-label="Run status"><strong role="status">{complete ? simulation.stats.population === 0 ? "World empty" : "Observation complete" : deciding ? "Waiting for a bounded ecology decision — the world is held still" : paused ? "Paused — inspect life or step one generation" : "Running — watch, inspect, or pause"}</strong><div className="run-context">{isExample ? "Recorded example · The little pond · " : ""}{localWorldName ? `Experiment: ${localWorldName} · ` : ""}{replayMode ? "Exact recorded replay · no inference" : policy === "fixed" ? "Fixed world rules" : "Adaptive ecology"}{question ? ` · Your question: ${question}` : ""}{isExample && <><a href="/experiment">Create your own world</a>{exampleTips && <><details className="example-tips"><summary>Three ways to explore</summary><ol><li>Pause to look closer.</li><li>Use “Inspect a living organism” to see its age and energy.</li><li>Choose “Follow founder lineage” to highlight its family.</li></ol></details><button type="button" className="example-dismiss" aria-label="Dismiss example tips" onClick={() => setExampleTips(false)}>Dismiss tips</button></>}</>}</div></section>
@@ -1573,6 +1610,7 @@ export function GameCanvas({ initialEntry = "setup" }: { initialEntry?: "setup" 
         <button onClick={() => document.getElementById("world-observatory")?.scrollIntoView({ behavior: "smooth", block: "start" })}>World observatory</button>
         {!complete&&!replayMode&&policy==='adaptive'&&<button type="button" aria-label="Ask Jev to change this world" disabled={deciding} onClick={openPlayerChange}>Ask Jev</button>}
       </div>
+      {policy === "fixed" && !replayMode && simulation.outcome === "running" && !habitatSaving && simulation.guild.some((alive, index) => alive && isLivingGrazer(simulation, index)) && <FoodFamilyForkEntry disabled={!paused || deciding || !!playerBinding} onRun={startFoodFork} />}
       {simulation.fixedHabitat && <section className={`${gameplayStyles.habitatContinuity} ph-no-capture`} data-ph-no-capture="true" aria-label="Habitat continuity">
         <h2>Keep this habitat</h2>
         {simulation.fixedHabitat && simulation.outcome !== "extinct" && getObservationLimit(simulation) < MAX_FIXED_HABITAT_GENERATIONS && <button type="button" disabled={habitatSaving} onClick={extendHabitatWindow}>Extend observation window to generation {Math.min(getObservationLimit(simulation) + 180, MAX_FIXED_HABITAT_GENERATIONS)}</button>}
