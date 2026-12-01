@@ -68,7 +68,7 @@ function components(ids: Set<number>, bonds: readonly { parent: number; daughter
 
 export function summarizeBondTransitions(
   frames: readonly BondMetricFrame[],
-  options: { minimumViableGroupFrames?: number } = {},
+  options: { minimumViableGroupFrames?: number; onCensored?: (splitGeneration:number, sourceFocus:number, reason:'gap'|'end')=>void } = {},
 ): BondMetricSummary {
   const minFrames = Math.max(1, Math.floor(options.minimumViableGroupFrames ?? 10));
   const summary: BondMetricSummary = {
@@ -146,7 +146,7 @@ export function summarizeBondTransitions(
     const completed: Candidate[] = [];
     const remaining: Candidate[] = [];
     for (const candidate of pending) {
-      if (!consecutive) { summary.censoredSplitCandidates++; continue; }
+      if (!consecutive) { summary.censoredSplitCandidates++; options.onCensored?.(candidate.splitGeneration,candidate.sourceFocus,'gap'); continue; }
       let invalid = false;
       for (const daughter of candidate.daughters) {
         const component = uniqueSuccessor(daughter.members);
@@ -214,5 +214,6 @@ export function summarizeBondTransitions(
   summary.survivedHorizon = previousIds.size > 0;
   summary.finalBondedGroupCount = previousGroups.filter((group) => group.size > 1).length;
   summary.censoredSplitCandidates += pending.length;
+  if (options.onCensored) for (const candidate of pending) options.onCensored(candidate.splitGeneration,candidate.sourceFocus,'end');
   return summary;
 }
