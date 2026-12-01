@@ -52,6 +52,10 @@ for (const width of [390, 1280]) {
     await page.getByRole("button", { name: "Inspect a living organism", exact: true }).click();
     await expect(page.getByRole("button", { name: "Compare local food", exact: true })).toBeVisible();
     const originalGeneration = await page.getByTestId("generation").innerText();
+    const closeUp = page.getByRole('button', { name:'Close-up view', exact:true });
+    if (!(await closeUp.isVisible())) await page.getByRole('button',{name:'View options',exact:true}).click();
+    await closeUp.click();
+    await expect(page.getByLabel('Camera zoom',{exact:true})).toHaveText('2×');
     const originalOrganism = await page.locator("#creature-inspector .organism-portrait strong").innerText();
     await page.getByRole("button", { name: "Compare local food", exact: true }).click();
     const comparison = page.getByRole("region", { name: "Food-family fork comparison" });
@@ -95,6 +99,7 @@ for (const width of [390, 1280]) {
 
     await comparison.getByRole("button", { name: "Return to original world", exact: true }).click();
     await expect(page.getByTestId("generation")).toHaveText(originalGeneration);
+    await expect(page.getByLabel('Camera zoom',{exact:true})).toHaveText('2×');
     await expect(page.locator("#creature-inspector .organism-portrait strong")).toHaveText(originalOrganism);
     await expect(page.getByRole("button", { name: "Compare local food", exact: true })).toBeFocused();
     expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);

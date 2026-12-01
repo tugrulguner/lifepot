@@ -1,6 +1,6 @@
 "use client";
 import { CreatorSocialLinks } from "./CreatorSocialLinks";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Activity, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { publicDocuments } from "@/app/project-docs/content";
 import { z } from "zod";
@@ -1482,8 +1482,10 @@ export function GameCanvas({ initialEntry = "setup" }: { initialEntry?: "setup" 
   };
   const active = activeDecisionForGeneration(ledger, simulation.generation),
     resources = Math.round(simulation.stats.resources / 2500);
-  if (foodFamilyFork) return <main className={`simulation-shell ${gameplayStyles.shell} ph-no-capture`} data-ph-no-capture="true"><FoodFamilyForkView fork={foodFamilyFork} paused={foodForkPaused} onTogglePlayback={() => setFoodForkPaused(value => !value)} onStep={() => { if (foodForkPaused) setFoodFamilyFork(current => current ? stepFoodFamilyFork(current) : null); }} onReturn={() => { setFoodFamilyFork(null); setFoodForkPaused(true); setPaused(true); requestAnimationFrame(() => { const entry = document.querySelector<HTMLButtonElement>("[data-food-family-fork-entry]"); entry?.scrollIntoView({ block: "center" }); entry?.focus({ preventScroll: true }); }); }} /></main>;
-  return (
+  const comparison = foodFamilyFork ? <main className={`simulation-shell ${gameplayStyles.shell} ph-no-capture`} data-ph-no-capture="true"><FoodFamilyForkView fork={foodFamilyFork} paused={foodForkPaused} onTogglePlayback={() => setFoodForkPaused(value => !value)} onStep={() => { if (foodForkPaused) setFoodFamilyFork(current => current ? stepFoodFamilyFork(current) : null); }} onReturn={() => { setFoodFamilyFork(null); setFoodForkPaused(true); setPaused(true); requestAnimationFrame(() => { const entry = document.querySelector<HTMLButtonElement>("[data-food-family-fork-entry]"); entry?.scrollIntoView({ block: "center" }); entry?.focus({ preventScroll: true }); }); }} /></main> : null;
+  return <>
+    {comparison}
+    <Activity mode={foodFamilyFork ? "hidden" : "visible"}>
     <main className={`simulation-shell ${gameplayStyles.shell}${complete ? ` ${gameplayStyles.completed}` : ""}${playerBinding ? ` ${gameplayStyles.proposing}` : ""}${simulation.fixedHabitat || originWorldId || parentWorldId ? " ph-no-capture" : ""}`} data-ph-no-capture={simulation.fixedHabitat || originWorldId || parentWorldId ? true : undefined}>
       <section id="play-content" tabIndex={-1} className="run-status" aria-label="Run status"><strong role="status">{complete ? simulation.stats.population === 0 ? "World empty" : "Observation complete" : deciding ? "Waiting for a bounded ecology decision — the world is held still" : paused ? "Paused — inspect life or step one generation" : "Running — watch, inspect, or pause"}</strong><div className="run-context">{isExample ? "Recorded example · The little pond · " : ""}{localWorldName ? `Experiment: ${localWorldName} · ` : ""}{replayMode ? "Exact recorded replay · no inference" : policy === "fixed" ? "Fixed world rules" : "Adaptive ecology"}{question ? ` · Your question: ${question}` : ""}{isExample && <><a href="/experiment">Create your own world</a>{exampleTips && <><details className="example-tips"><summary>Three ways to explore</summary><ol><li>Pause to look closer.</li><li>Use “Inspect a living organism” to see its age and energy.</li><li>Choose “Follow founder lineage” to highlight its family.</li></ol></details><button type="button" className="example-dismiss" aria-label="Dismiss example tips" onClick={() => setExampleTips(false)}>Dismiss tips</button></>}</>}</div></section>
       {notice && <p className="run-notice" role="status">{notice}</p>}
@@ -1669,7 +1671,8 @@ export function GameCanvas({ initialEntry = "setup" }: { initialEntry?: "setup" 
       </div>} />}
       {playerBinding&&<PlayerChangeDialog bindingKey={playerBinding.token} enabled={paused&&!deciding&&!replayMode} config={simulation.config} generation={simulation.generation} onClose={()=>setPlayerBinding(null)} onAccept={acceptPlayerChange}/>}
     </main>
-  );
+    </Activity>
+  </>;
 }
 function Stat({
   id,
