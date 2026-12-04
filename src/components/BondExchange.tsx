@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { BondFood, BondFrame } from "@/game/bond-contract";
 import { createBondHabitat, stepBondHabitat } from "@/game/bond-habitat";
 import { bondSegment, familyIds, indexOrganisms } from "@/game/bond-geometry";
@@ -158,8 +158,10 @@ function WorldBoard({ label, frame, selected, onSelect, accent, transfers }: {
   return <section className={`${styles.arm} ${styles[accent]}`} aria-label={label}>
     <div className={styles.armHeading}><div><span className={styles.armEyebrow}>{accent === "amber" ? "EXCHANGE ARM" : "NATIVE MATCH"}</span><h2>{label}</h2></div><span className={styles.generation}>GEN {frame.world.generation}</span></div>
     <canvas ref={ref} className={styles.board} role="img" aria-label={`${label} 50 by 50 toroidal board, generation ${frame.world.generation}. Click an organism to follow its actual bonded component.`} onClick={choose} />
-    {selected !== null && coords !== undefined && coords !== null && <StructureLens frame={frame} selected={selected} ids={idMap}/>}
-    {transfer && <TransferLens event={transfer} />}
+    <div id={accent === 'amber' ? 'exchange-pass-detail' : undefined} tabIndex={-1} aria-label={`${label} microscope detail`} style={{scrollMarginTop:16}}>
+      {transfer && <TransferLens event={transfer} />}
+      {selected !== null && coords !== undefined && coords !== null && <StructureLens frame={frame} selected={selected} ids={idMap}/>}
+    </div>
     <div className={styles.boardLegend}><span><i className={styles.cellKey} /> living cells</span><span><i className={styles.edgeKey} /> current active bonds</span><span><i className={styles.focusKey} /> followed component</span></div>
     <div className={styles.boardStats}><span><small>ALIVE</small><b>{frame.world.stats.population}</b></span><span><small>ACTIVE BONDS NOW</small><b data-testid={accent === "amber" ? "exchange-active-bonds" : "control-active-bonds"}>{frame.bonds.length}</b></span><span><small>FOLLOWED CELLS</small><b data-testid={accent === "amber" ? "exchange-connected-cells" : "control-connected-cells"}>{connected.length}</b></span><span><small>LARGEST GROUP NOW</small><b data-testid="largest-group">{largest.size}</b></span></div>
     {bondMembers.length > 0 && <div className={styles.followRow} aria-label={`${label} actual active-bond endpoints`}><button onClick={() => {if(largest.focus !== null) onSelect(largest.focus);}}>Inspect largest structure</button><span>Follow an endpoint</span>{bondMembers.slice(0, 8).map(id => <button key={id} onClick={() => onSelect(id)} aria-pressed={selected === id}>#{id}</button>)}{bondMembers.length > 8 && <small>+{bondMembers.length - 8} endpoints</small>}</div>}
@@ -175,6 +177,16 @@ export default function BondExchange() {
   const [control, setControl] = useState<BondFrame>(() => createBondHabitat(SEED, "inherited", "rich"));
   const [playing, setPlaying] = useState(false);
   const [selected, setSelected] = useState<number | null>(null);
+  const revealTransfer = useRef(false);
+  useLayoutEffect(() => {
+    if (!revealTransfer.current) return;
+    revealTransfer.current = false;
+    const detail = document.getElementById('exchange-pass-detail');
+    if (detail && window.matchMedia('(max-width: 760px)').matches) {
+      detail.focus({preventScroll:true});
+      detail.scrollIntoView({block:'start', behavior:'instant'});
+    }
+  }, [exchange]);
   const [controlSelected, setControlSelected] = useState<number | null>(null);
   const [notice, setNotice] = useState("Two identical native worlds. The amber arm adds one optional transfer pass before each bond step.");
   const [searching, setSearching] = useState(false);
@@ -211,7 +223,7 @@ export default function BondExchange() {
       if (stopAtTransfer && paired.transfers.length > 0) { found = true; break; }
     }
     setExchange(paired); setControl(matched); setSearching(false);
-    if (found) setSelected(paired.transfers[0].donor);
+    if (found) { revealTransfer.current = true; setSelected(paired.transfers[0].donor); }
     setNotice(!stopAtTransfer ? `Both worlds compared at generation ${paired.frame.world.generation}. Read the largest current bonded group in each world.` : found
       ? `Fast-forwarded both native worlds to the next real transfer at source generation ${paired.transfers[0].fromGeneration}. This is an individual example, not a panel result.`
       : "No transfer occurred before this native run ended; no example was seeded or substituted.");

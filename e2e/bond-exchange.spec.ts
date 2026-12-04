@@ -47,6 +47,10 @@ test.describe("bond exchange microscope", () => {
     const exchange = page.getByRole('region',{name:'Exchange world',exact:true});
     const control = page.getByRole('region',{name:'Control world',exact:true});
     await expect(exchange.getByRole('img',{name:/transfer from #3 to #7 at generation 16/i})).toBeVisible();
+    if (width === 390) {
+      await expect(exchange.getByRole('img',{name:/transfer from #3 to #7/i})).toBeInViewport({ratio:1});
+      await expect(exchange.getByRole('img',{name:/current bonded structure/i})).toBeInViewport({ratio:1});
+    }
     await expect(exchange.getByText(/largest group now/i)).toBeVisible();
     await exchange.getByRole('button',{name:'#3',exact:true}).click();
     await expect(exchange.getByText(/connected IDs 3, 7/)).toBeVisible();
