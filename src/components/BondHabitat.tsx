@@ -155,7 +155,7 @@ export default function BondHabitat() {
   ];
   return <div onClickCapture={invalidateReplayIntent} onChangeCapture={invalidateReplayIntent} onKeyDownCapture={invalidateReplayIntent}>
     <main className={styles.page}>
-    <header className={styles.header}><div><p className={styles.kicker}>LOCAL FIXED-RULE EXPERIMENT</p><h1>Bond habitat</h1><p>Follow a cell division. Can the pieces grow after a bond breaks?</p></div><Link href="/">← LifePot home</Link></header>
+    <header className={styles.header}><div><p className={styles.kicker}>LOCAL FIXED-RULE EXPERIMENT</p><h1>Bond habitat</h1><p>Follow a cell division. Can the pieces grow after a bond breaks?</p><p><Link href="/experiment/bonds/exchange">Energy exchange microscope →</Link> <span>Opt-in paired-world experiment</span></p></div><Link href="/">← LifePot home</Link></header>
     <section className={styles.layout} aria-label="Bond habitat experiment">
       <div className={styles.boardWrap}><div className={styles.boardTop}><strong>Habitat · generation {generation} / 180</strong><span>{frame.world.stats.population} alive</span></div><canvas ref={canvasRef} className={styles.board} role="application" tabIndex={0} aria-label="50 by 50 habitat board; click an organism to follow its bonded family, or use arrow keys to move to an occupied neighbor" data-focus-organism-ids={focusIds.join(",")} onClick={selectBoardCell} onKeyDown={moveBoardFocus} />
         <div className={styles.legend}><span><i className={styles.organismKey}/> organisms</span><span><i className={styles.bondKey}/> actual active parent–daughter bond</span></div>
