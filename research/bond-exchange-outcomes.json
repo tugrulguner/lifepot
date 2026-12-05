@@ -1,0 +1,402 @@
+[
+  {
+    "seed": 11,
+    "food": "scarce",
+    "enabled": false,
+    "generation": 180,
+    "largestFinal": 3,
+    "largestEver": 3,
+    "living": 1314,
+    "totalTransfers": 0
+  },
+  {
+    "seed": 11,
+    "food": "scarce",
+    "enabled": true,
+    "generation": 180,
+    "largestFinal": 2,
+    "largestEver": 2,
+    "living": 279,
+    "totalTransfers": 779
+  },
+  {
+    "seed": 29,
+    "food": "scarce",
+    "enabled": false,
+    "generation": 180,
+    "largestFinal": 2,
+    "largestEver": 2,
+    "living": 17,
+    "totalTransfers": 0
+  },
+  {
+    "seed": 29,
+    "food": "scarce",
+    "enabled": true,
+    "generation": 180,
+    "largestFinal": 2,
+    "largestEver": 2,
+    "living": 58,
+    "totalTransfers": 265
+  },
+  {
+    "seed": 47,
+    "food": "scarce",
+    "enabled": false,
+    "generation": 180,
+    "largestFinal": 2,
+    "largestEver": 3,
+    "living": 1289,
+    "totalTransfers": 0
+  },
+  {
+    "seed": 47,
+    "food": "scarce",
+    "enabled": true,
+    "generation": 180,
+    "largestFinal": 2,
+    "largestEver": 2,
+    "living": 1300,
+    "totalTransfers": 702
+  },
+  {
+    "seed": 83,
+    "food": "scarce",
+    "enabled": false,
+    "generation": 180,
+    "largestFinal": 3,
+    "largestEver": 3,
+    "living": 55,
+    "totalTransfers": 0
+  },
+  {
+    "seed": 83,
+    "food": "scarce",
+    "enabled": true,
+    "generation": 180,
+    "largestFinal": 2,
+    "largestEver": 2,
+    "living": 34,
+    "totalTransfers": 253
+  },
+  {
+    "seed": 101,
+    "food": "scarce",
+    "enabled": false,
+    "generation": 180,
+    "largestFinal": 3,
+    "largestEver": 3,
+    "living": 90,
+    "totalTransfers": 0
+  },
+  {
+    "seed": 101,
+    "food": "scarce",
+    "enabled": true,
+    "generation": 180,
+    "largestFinal": 2,
+    "largestEver": 2,
+    "living": 75,
+    "totalTransfers": 248
+  },
+  {
+    "seed": 137,
+    "food": "scarce",
+    "enabled": false,
+    "generation": 180,
+    "largestFinal": 3,
+    "largestEver": 3,
+    "living": 398,
+    "totalTransfers": 0
+  },
+  {
+    "seed": 137,
+    "food": "scarce",
+    "enabled": true,
+    "generation": 180,
+    "largestFinal": 2,
+    "largestEver": 2,
+    "living": 79,
+    "totalTransfers": 435
+  },
+  {
+    "seed": 173,
+    "food": "scarce",
+    "enabled": false,
+    "generation": 180,
+    "largestFinal": 2,
+    "largestEver": 2,
+    "living": 1336,
+    "totalTransfers": 0
+  },
+  {
+    "seed": 173,
+    "food": "scarce",
+    "enabled": true,
+    "generation": 180,
+    "largestFinal": 2,
+    "largestEver": 2,
+    "living": 1327,
+    "totalTransfers": 967
+  },
+  {
+    "seed": 211,
+    "food": "scarce",
+    "enabled": false,
+    "generation": 180,
+    "largestFinal": 2,
+    "largestEver": 2,
+    "living": 1329,
+    "totalTransfers": 0
+  },
+  {
+    "seed": 211,
+    "food": "scarce",
+    "enabled": true,
+    "generation": 180,
+    "largestFinal": 2,
+    "largestEver": 2,
+    "living": 1364,
+    "totalTransfers": 1668
+  },
+  {
+    "seed": 251,
+    "food": "scarce",
+    "enabled": false,
+    "generation": 180,
+    "largestFinal": 2,
+    "largestEver": 2,
+    "living": 14,
+    "totalTransfers": 0
+  },
+  {
+    "seed": 251,
+    "food": "scarce",
+    "enabled": true,
+    "generation": 180,
+    "largestFinal": 2,
+    "largestEver": 2,
+    "living": 125,
+    "totalTransfers": 718
+  },
+  {
+    "seed": 307,
+    "food": "scarce",
+    "enabled": false,
+    "generation": 180,
+    "largestFinal": 2,
+    "largestEver": 2,
+    "living": 5,
+    "totalTransfers": 0
+  },
+  {
+    "seed": 307,
+    "food": "scarce",
+    "enabled": true,
+    "generation": 180,
+    "largestFinal": 2,
+    "largestEver": 2,
+    "living": 38,
+    "totalTransfers": 209
+  },
+  {
+    "seed": 11,
+    "food": "rich",
+    "enabled": false,
+    "generation": 180,
+    "largestFinal": 7,
+    "largestEver": 7,
+    "living": 2312,
+    "totalTransfers": 0
+  },
+  {
+    "seed": 11,
+    "food": "rich",
+    "enabled": true,
+    "generation": 180,
+    "largestFinal": 8,
+    "largestEver": 8,
+    "living": 2394,
+    "totalTransfers": 14460
+  },
+  {
+    "seed": 29,
+    "food": "rich",
+    "enabled": false,
+    "generation": 180,
+    "largestFinal": 8,
+    "largestEver": 15,
+    "living": 1425,
+    "totalTransfers": 0
+  },
+  {
+    "seed": 29,
+    "food": "rich",
+    "enabled": true,
+    "generation": 180,
+    "largestFinal": 11,
+    "largestEver": 14,
+    "living": 1605,
+    "totalTransfers": 13767
+  },
+  {
+    "seed": 47,
+    "food": "rich",
+    "enabled": false,
+    "generation": 180,
+    "largestFinal": 3,
+    "largestEver": 4,
+    "living": 2304,
+    "totalTransfers": 0
+  },
+  {
+    "seed": 47,
+    "food": "rich",
+    "enabled": true,
+    "generation": 180,
+    "largestFinal": 4,
+    "largestEver": 4,
+    "living": 2339,
+    "totalTransfers": 2720
+  },
+  {
+    "seed": 83,
+    "food": "rich",
+    "enabled": false,
+    "generation": 180,
+    "largestFinal": 15,
+    "largestEver": 22,
+    "living": 1622,
+    "totalTransfers": 0
+  },
+  {
+    "seed": 83,
+    "food": "rich",
+    "enabled": true,
+    "generation": 180,
+    "largestFinal": 10,
+    "largestEver": 30,
+    "living": 1871,
+    "totalTransfers": 23971
+  },
+  {
+    "seed": 101,
+    "food": "rich",
+    "enabled": false,
+    "generation": 180,
+    "largestFinal": 8,
+    "largestEver": 13,
+    "living": 1122,
+    "totalTransfers": 0
+  },
+  {
+    "seed": 101,
+    "food": "rich",
+    "enabled": true,
+    "generation": 180,
+    "largestFinal": 9,
+    "largestEver": 12,
+    "living": 1145,
+    "totalTransfers": 8108
+  },
+  {
+    "seed": 137,
+    "food": "rich",
+    "enabled": false,
+    "generation": 180,
+    "largestFinal": 9,
+    "largestEver": 12,
+    "living": 610,
+    "totalTransfers": 0
+  },
+  {
+    "seed": 137,
+    "food": "rich",
+    "enabled": true,
+    "generation": 180,
+    "largestFinal": 7,
+    "largestEver": 22,
+    "living": 691,
+    "totalTransfers": 5824
+  },
+  {
+    "seed": 173,
+    "food": "rich",
+    "enabled": false,
+    "generation": 180,
+    "largestFinal": 5,
+    "largestEver": 5,
+    "living": 1973,
+    "totalTransfers": 0
+  },
+  {
+    "seed": 173,
+    "food": "rich",
+    "enabled": true,
+    "generation": 180,
+    "largestFinal": 5,
+    "largestEver": 5,
+    "living": 1970,
+    "totalTransfers": 4067
+  },
+  {
+    "seed": 211,
+    "food": "rich",
+    "enabled": false,
+    "generation": 180,
+    "largestFinal": 5,
+    "largestEver": 5,
+    "living": 2413,
+    "totalTransfers": 0
+  },
+  {
+    "seed": 211,
+    "food": "rich",
+    "enabled": true,
+    "generation": 180,
+    "largestFinal": 4,
+    "largestEver": 5,
+    "living": 2423,
+    "totalTransfers": 6361
+  },
+  {
+    "seed": 251,
+    "food": "rich",
+    "enabled": false,
+    "generation": 180,
+    "largestFinal": 13,
+    "largestEver": 15,
+    "living": 1944,
+    "totalTransfers": 0
+  },
+  {
+    "seed": 251,
+    "food": "rich",
+    "enabled": true,
+    "generation": 180,
+    "largestFinal": 13,
+    "largestEver": 16,
+    "living": 2059,
+    "totalTransfers": 23434
+  },
+  {
+    "seed": 307,
+    "food": "rich",
+    "enabled": false,
+    "generation": 180,
+    "largestFinal": 13,
+    "largestEver": 20,
+    "living": 1758,
+    "totalTransfers": 0
+  },
+  {
+    "seed": 307,
+    "food": "rich",
+    "enabled": true,
+    "generation": 180,
+    "largestFinal": 15,
+    "largestEver": 28,
+    "living": 1985,
+    "totalTransfers": 24427
+  }
+]
