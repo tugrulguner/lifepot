@@ -169,6 +169,16 @@ function WorldBoard({ label, frame, selected, onSelect, accent, transfers }: {
   </section>;
 }
 
+function PassLedger({ transfers }: { transfers: readonly ExchangeTransfer[] }) {
+  const [expanded, setExpanded] = useState(false);
+  return <>
+    <p>{transfers.length} {transfers.length === 1 ? 'transfer' : 'transfers'} in the last pass</p>
+    {transfers.length > 12 && <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>{expanded ? 'Show first 12' : `Show all ${transfers.length} transfers`}</button>}
+    {transfers.length > 0 && <ul>{(expanded ? transfers : transfers.slice(0, 12)).map(transfer => <li key={`${transfer.donor}:${transfer.recipient}`}><b>+1</b><span>#{transfer.donor} → #{transfer.recipient}</span><small>source gen {transfer.fromGeneration} · donor {cellCoords(transfer.donorAt)} → recipient {cellCoords(transfer.recipientAt)}</small></li>)}</ul>}
+  </>;
+}
+const cellCoords = (at: number) => `${at % GRID_SIZE}, ${Math.floor(at / GRID_SIZE)}`;
+
 export default function BondExchange() {
   const [seedText, setSeedText] = useState(String(SEED));
   const [food, setFood] = useState<BondFood>("rich");
@@ -198,7 +208,7 @@ export default function BondExchange() {
     const nextControl = stepBondHabitat(control);
     setExchange(nextExchange); setControl(nextControl);
     if (nextExchange.transfers.length) setNotice(`Actual transfer pass at source generation ${nextExchange.transfers[0].fromGeneration}. The ledger records energy movement before this step; bonds shown above are current.`);
-    if (nextExchange.frame.world.generation >= 180 || nextExchange.frame.world.outcome === "extinct") setPlaying(false);
+    if (nextExchange.frame.world.generation >= 180 || nextExchange.frame.world.outcome !== "running" || nextControl.world.outcome !== "running") setPlaying(false);
   }, [exchange, control, ended]);
   useEffect(() => {
     if (!playing || ended) return;
@@ -226,10 +236,9 @@ export default function BondExchange() {
     if (found) { revealTransfer.current = true; setSelected(paired.transfers[0].donor); }
     setNotice(!stopAtTransfer ? `Both worlds compared at generation ${paired.frame.world.generation}. Read the largest current bonded group in each world.` : found
       ? `Fast-forwarded both native worlds to the next real transfer at source generation ${paired.transfers[0].fromGeneration}. This is an individual example, not a panel result.`
-      : "No transfer occurred before this native run ended; no example was seeded or substituted.");
+      : `No further transfer occurred after generation ${generation} before the pair stopped. ${paired.totalTransfers} total in this run.`);
   };
   const transfers = exchange.transfers;
-  const donorCoords = (at: number) => `${at % GRID_SIZE}, ${Math.floor(at / GRID_SIZE)}`;
   return <main className={styles.page}>
     <header className={styles.header}><Link href="/experiment/bonds">← Bond habitat</Link><span>OPT-IN EXPERIMENT · VERSION 1</span></header>
     <section className={styles.intro}><p className={styles.kicker}>A PAIRED-WORLD MICROSCOPE</p><h1>Energy exchange</h1><p>Watch the same native bond world twice. One arm optionally shares energy across real, active bonds; the other remains the matched control.</p><div className={styles.claim}><b>One individual example—not evidence that group-level evolution occurred.</b><span>Energy moves; it is not created, awarded to a group, or used to change reproduction rules.</span></div></section>
@@ -246,7 +255,7 @@ export default function BondExchange() {
     </section>
     <section className={styles.ledger} aria-label="Transfer ledger">
       <div className={styles.ledgerHead}><div><p className={styles.kicker}>PASS COMPLETE · BEFORE NATIVE BOND STEP</p><h2>Last pass transfers</h2></div><span data-testid="exchange-transfer-count">{exchange.totalTransfers} total</span></div>
-      {transfers.length ? <ul>{transfers.slice(0, 12).map((transfer, index) => <li key={`${transfer.fromGeneration}:${transfer.donor}:${transfer.recipient}:${index}`}><b>+1</b><span>#{transfer.donor} → #{transfer.recipient}</span><small>source gen {transfer.fromGeneration} · donor {donorCoords(transfer.donorAt)} → recipient {donorCoords(transfer.recipientAt)}</small></li>)}</ul> : <p className={styles.empty}>No energy moved in the most recent pass. The ledger is live simulation output; no transfer event is preloaded.</p>}
+      <PassLedger key={`${exchange.frame.world.seed}:${food}:${enabled}:${generation}`} transfers={transfers} />
       <p className={styles.distinction}><strong>Read these as separate moments:</strong> “Last pass transfers” is the previous pass only. “Active bonds now” and the orange board lines show bonds currently connected after the native step. A transfer does not imply a persistent bond or group advantage.</p>
     </section>
     <footer className={styles.footer}><p>Rule: at the start of a generation, inspect active local bonds only. If endpoint energy differs by at least 16, one unit moves from higher to lower. Decisions use pre-pass energy; signed changes are applied together, before the native step.</p><p>One illustrative run is not the fixed 40-arm study. No claim about cooperation, selection, roles, or evolutionary benefit is made.</p></footer>

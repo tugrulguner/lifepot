@@ -75,6 +75,30 @@ test.describe("bond exchange microscope", () => {
       await expect(ex.getByRole('img',{name:new RegExp(`Current bonded structure: ${actual} cells`)})).toBeVisible();
     }
   });
+  test('distinguishes the final pass from lifetime transfers and exposes every recorded row', async ({page}) => {
+    await page.goto('/experiment/bonds/exchange');
+    await page.getByRole('button',{name:'Compare final groups'}).click();
+    const ledger=page.getByRole('region',{name:'Transfer ledger'});
+    await expect(ledger.getByText('182 transfers in the last pass')).toBeVisible();
+    await expect(ledger.getByRole('listitem')).toHaveCount(12);
+    await ledger.getByRole('button',{name:'Show all 182 transfers'}).click();
+    await expect(ledger.getByRole('listitem')).toHaveCount(182);
+    await ledger.getByRole('button',{name:'Show first 12'}).click();
+    await expect(ledger.getByRole('listitem')).toHaveCount(12);
+  });
+  test('finding no later transfer does not erase earlier transfers when the pair stops early', async ({page}) => {
+    await page.goto('/experiment/bonds/exchange');
+    await page.getByRole('combobox',{name:/food/i}).selectOption('scarce');
+    await page.getByLabel('Shared seed').fill('13');
+    await page.getByRole('button',{name:'Restart pair'}).click();
+    const seek=page.getByRole('button',{name:'Find next actual transfer'});
+    for(let i=0;i<6;i++) await seek.click();
+    await expect(page.getByTestId('exchange-transfer-count')).toHaveText('6 total');
+    await seek.click();
+    await expect(page.getByRole('status').first()).toContainText('No further transfer');
+    await expect(page.getByTestId('exchange-transfer-count')).toHaveText('6 total');
+    await expect(seek).toBeDisabled();
+  });
   test("is discoverable from the existing bond habitat introduction", async ({ page }) => {
     await page.goto("/experiment/bonds");
     await page.getByRole("link", { name: /energy exchange microscope/i }).click();
