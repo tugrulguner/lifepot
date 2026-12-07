@@ -41,6 +41,15 @@ export function createBondHabitat(seed: number, mode: BondMode, food: BondFood):
  * delegates exactly to stepSimulation without the movement hook or experimental draws.
  */
 export function stepBondHabitat(previous: BondFrame): BondFrame {
+  return stepBondHabitatImpl(previous);
+}
+
+/** Fork-only path: override one inherited newborn immediately before attachment. */
+export function stepBondHabitatForMutationFork(previous: BondFrame, mutationOverride: { daughter: number; value: number }): BondFrame {
+  return stepBondHabitatImpl(previous, mutationOverride);
+}
+
+function stepBondHabitatImpl(previous: BondFrame, mutationOverride?: { daughter: number; value: number }): BondFrame {
   const before = previous.world;
   if (before.outcome !== "running") return previous;
   if (previous.mode === "off") {
@@ -71,6 +80,7 @@ export function stepBondHabitat(previous: BondFrame): BondFrame {
       const direction = (keyed(before.seed, world.generation, event.organismId, 0x5349474e) & 1) ? 1 : -1;
       value = Math.max(0, Math.min(255, parentValue + direction * magnitude));
     }
+    if (previous.mode === "inherited" && mutationOverride?.daughter === event.organismId) value = mutationOverride.value;
     const daughterAt = atById.get(event.organismId);
     if (daughterAt === undefined) continue;
     nextPropensity.set(event.organismId, value);

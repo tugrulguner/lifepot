@@ -1,0 +1,522 @@
+[
+  {
+    "seed": 11,
+    "food": "scarce",
+    "event": {
+      "generation": 2,
+      "parent": 1,
+      "daughter": 2,
+      "parentValue": 100,
+      "daughterValue": 97,
+      "parentAt": 2461,
+      "daughterAt": 2462
+    },
+    "atBirth": [
+      false,
+      false
+    ],
+    "end": 180,
+    "living": [
+      1310,
+      1288
+    ],
+    "growingPieces": [
+      58,
+      60
+    ]
+  },
+  {
+    "seed": 29,
+    "food": "scarce",
+    "event": {
+      "generation": 2,
+      "parent": 1,
+      "daughter": 2,
+      "parentValue": 155,
+      "daughterValue": 151,
+      "parentAt": 79,
+      "daughterAt": 78
+    },
+    "atBirth": [
+      true,
+      true
+    ],
+    "end": 180,
+    "living": [
+      0,
+      0
+    ],
+    "growingPieces": [
+      0,
+      0
+    ]
+  },
+  {
+    "seed": 47,
+    "food": "scarce",
+    "event": {
+      "generation": 2,
+      "parent": 1,
+      "daughter": 2,
+      "parentValue": 18,
+      "daughterValue": 22,
+      "parentAt": 47,
+      "daughterAt": 98
+    },
+    "atBirth": [
+      false,
+      false
+    ],
+    "end": 180,
+    "living": [
+      1276,
+      1247
+    ],
+    "growingPieces": [
+      4,
+      0
+    ]
+  },
+  {
+    "seed": 83,
+    "food": "scarce",
+    "event": {
+      "generation": 2,
+      "parent": 1,
+      "daughter": 2,
+      "parentValue": 213,
+      "daughterValue": 220,
+      "parentAt": 82,
+      "daughterAt": 132
+    },
+    "atBirth": [
+      true,
+      true
+    ],
+    "end": 180,
+    "living": [
+      52,
+      79
+    ],
+    "growingPieces": [
+      25,
+      44
+    ]
+  },
+  {
+    "seed": 101,
+    "food": "scarce",
+    "event": {
+      "generation": 2,
+      "parent": 1,
+      "daughter": 2,
+      "parentValue": 126,
+      "daughterValue": 118,
+      "parentAt": 50,
+      "daughterAt": 99
+    },
+    "atBirth": [
+      true,
+      true
+    ],
+    "end": 180,
+    "living": [
+      0,
+      0
+    ],
+    "growingPieces": [
+      0,
+      0
+    ]
+  },
+  {
+    "seed": 137,
+    "food": "scarce",
+    "event": {
+      "generation": 2,
+      "parent": 1,
+      "daughter": 2,
+      "parentValue": 138,
+      "daughterValue": 139,
+      "parentAt": 187,
+      "daughterAt": 238
+    },
+    "atBirth": [
+      true,
+      true
+    ],
+    "end": 180,
+    "living": [
+      0,
+      0
+    ],
+    "growingPieces": [
+      0,
+      0
+    ]
+  },
+  {
+    "seed": 173,
+    "food": "scarce",
+    "event": {
+      "generation": 2,
+      "parent": 1,
+      "daughter": 2,
+      "parentValue": 32,
+      "daughterValue": 36,
+      "parentAt": 174,
+      "daughterAt": 223
+    },
+    "atBirth": [
+      true,
+      true
+    ],
+    "end": 180,
+    "living": [
+      146,
+      273
+    ],
+    "growingPieces": [
+      3,
+      0
+    ]
+  },
+  {
+    "seed": 211,
+    "food": "scarce",
+    "event": {
+      "generation": 2,
+      "parent": 1,
+      "daughter": 2,
+      "parentValue": 44,
+      "daughterValue": 51,
+      "parentAt": 262,
+      "daughterAt": 313
+    },
+    "atBirth": [
+      false,
+      false
+    ],
+    "end": 180,
+    "living": [
+      1328,
+      1182
+    ],
+    "growingPieces": [
+      6,
+      2
+    ]
+  },
+  {
+    "seed": 251,
+    "food": "scarce",
+    "event": {
+      "generation": 2,
+      "parent": 1,
+      "daughter": 2,
+      "parentValue": 192,
+      "daughterValue": 193,
+      "parentAt": 252,
+      "daughterAt": 301
+    },
+    "atBirth": [
+      true,
+      true
+    ],
+    "end": 180,
+    "living": [
+      2,
+      28
+    ],
+    "growingPieces": [
+      0,
+      16
+    ]
+  },
+  {
+    "seed": 307,
+    "food": "scarce",
+    "event": {
+      "generation": 2,
+      "parent": 1,
+      "daughter": 2,
+      "parentValue": 213,
+      "daughterValue": 210,
+      "parentAt": 256,
+      "daughterAt": 206
+    },
+    "atBirth": [
+      true,
+      true
+    ],
+    "end": 180,
+    "living": [
+      0,
+      0
+    ],
+    "growingPieces": [
+      0,
+      0
+    ]
+  },
+  {
+    "seed": 11,
+    "food": "rich",
+    "event": {
+      "generation": 2,
+      "parent": 1,
+      "daughter": 2,
+      "parentValue": 100,
+      "daughterValue": 97,
+      "parentAt": 11,
+      "daughterAt": 60
+    },
+    "atBirth": [
+      false,
+      false
+    ],
+    "end": 180,
+    "living": [
+      785,
+      785
+    ],
+    "growingPieces": [
+      15,
+      15
+    ]
+  },
+  {
+    "seed": 29,
+    "food": "rich",
+    "event": {
+      "generation": 2,
+      "parent": 1,
+      "daughter": 2,
+      "parentValue": 155,
+      "daughterValue": 151,
+      "parentAt": 29,
+      "daughterAt": 28
+    },
+    "atBirth": [
+      true,
+      true
+    ],
+    "end": 180,
+    "living": [
+      699,
+      699
+    ],
+    "growingPieces": [
+      39,
+      43
+    ]
+  },
+  {
+    "seed": 47,
+    "food": "rich",
+    "event": {
+      "generation": 2,
+      "parent": 1,
+      "daughter": 2,
+      "parentValue": 18,
+      "daughterValue": 22,
+      "parentAt": 47,
+      "daughterAt": 98
+    },
+    "atBirth": [
+      false,
+      false
+    ],
+    "end": 180,
+    "living": [
+      623,
+      644
+    ],
+    "growingPieces": [
+      2,
+      0
+    ]
+  },
+  {
+    "seed": 83,
+    "food": "rich",
+    "event": {
+      "generation": 2,
+      "parent": 1,
+      "daughter": 2,
+      "parentValue": 213,
+      "daughterValue": 220,
+      "parentAt": 83,
+      "daughterAt": 133
+    },
+    "atBirth": [
+      true,
+      true
+    ],
+    "end": 180,
+    "living": [
+      1069,
+      1069
+    ],
+    "growingPieces": [
+      248,
+      227
+    ]
+  },
+  {
+    "seed": 101,
+    "food": "rich",
+    "event": {
+      "generation": 2,
+      "parent": 1,
+      "daughter": 2,
+      "parentValue": 126,
+      "daughterValue": 118,
+      "parentAt": 101,
+      "daughterAt": 100
+    },
+    "atBirth": [
+      true,
+      true
+    ],
+    "end": 180,
+    "living": [
+      413,
+      413
+    ],
+    "growingPieces": [
+      20,
+      21
+    ]
+  },
+  {
+    "seed": 137,
+    "food": "rich",
+    "event": {
+      "generation": 2,
+      "parent": 1,
+      "daughter": 2,
+      "parentValue": 138,
+      "daughterValue": 139,
+      "parentAt": 137,
+      "daughterAt": 188
+    },
+    "atBirth": [
+      true,
+      true
+    ],
+    "end": 180,
+    "living": [
+      361,
+      361
+    ],
+    "growingPieces": [
+      20,
+      20
+    ]
+  },
+  {
+    "seed": 173,
+    "food": "rich",
+    "event": {
+      "generation": 2,
+      "parent": 1,
+      "daughter": 2,
+      "parentValue": 32,
+      "daughterValue": 36,
+      "parentAt": 173,
+      "daughterAt": 222
+    },
+    "atBirth": [
+      true,
+      true
+    ],
+    "end": 180,
+    "living": [
+      1847,
+      1847
+    ],
+    "growingPieces": [
+      7,
+      7
+    ]
+  },
+  {
+    "seed": 211,
+    "food": "rich",
+    "event": {
+      "generation": 2,
+      "parent": 1,
+      "daughter": 2,
+      "parentValue": 44,
+      "daughterValue": 51,
+      "parentAt": 211,
+      "daughterAt": 262
+    },
+    "atBirth": [
+      false,
+      false
+    ],
+    "end": 180,
+    "living": [
+      706,
+      719
+    ],
+    "growingPieces": [
+      4,
+      3
+    ]
+  },
+  {
+    "seed": 251,
+    "food": "rich",
+    "event": {
+      "generation": 2,
+      "parent": 1,
+      "daughter": 2,
+      "parentValue": 192,
+      "daughterValue": 193,
+      "parentAt": 251,
+      "daughterAt": 300
+    },
+    "atBirth": [
+      true,
+      true
+    ],
+    "end": 180,
+    "living": [
+      934,
+      934
+    ],
+    "growingPieces": [
+      120,
+      118
+    ]
+  },
+  {
+    "seed": 307,
+    "food": "rich",
+    "event": {
+      "generation": 2,
+      "parent": 1,
+      "daughter": 2,
+      "parentValue": 213,
+      "daughterValue": 210,
+      "parentAt": 307,
+      "daughterAt": 257
+    },
+    "atBirth": [
+      true,
+      true
+    ],
+    "end": 180,
+    "living": [
+      1755,
+      1755
+    ],
+    "growingPieces": [
+      284,
+      296
+    ]
+  }
+]

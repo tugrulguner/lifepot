@@ -9,6 +9,9 @@ import { roleColor } from "@/game/world-presentation";
 import { microscopicSprite, paintResourceField } from "@/game/microscopic-renderer";
 import BondStudy from "./BondStudy";
 import BondCohort, { describeCohortStatus, formatMeanPropensity } from "./BondCohort";
+import { createMutationFork, mutationBirths } from "@/game/bond-mutation";
+import type { MutationBirth, MutationFork } from "@/game/bond-mutation";
+import BondMutationFamily from "./BondMutationFamily";
 import styles from "./BondHabitat.module.css";
 
 const SEED_DEFAULT = 1847;
@@ -35,7 +38,7 @@ function BondLens({ frame, selected, idToCell }: { frame: BondFrame; selected: n
     <small>Board cells: parent {parentCell} · daughter {daughterCell} · toroidal nearest path</small>
   </figure>;
 }
-function paint(canvas: HTMLCanvasElement, frame: BondFrame, focus: Set<number>, idToCell: ReadonlyMap<number, number>) {
+function paint(canvas: HTMLCanvasElement, frame: BondFrame, focus: Set<number>, idToCell: ReadonlyMap<number, number>, mutationDaughter: number | null) {
   const rect = canvas.getBoundingClientRect(); if (rect.width < 10 || rect.height < 10) return;
   const dpr = Math.min(devicePixelRatio || 1, 2); canvas.width = rect.width * dpr; canvas.height = rect.height * dpr;
   const c = canvas.getContext("2d"); if (!c) return; c.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -62,6 +65,14 @@ function paint(canvas: HTMLCanvasElement, frame: BondFrame, focus: Set<number>, 
     }
   }
   c.restore();
+  if (mutationDaughter !== null) {
+    const at = idToCell.get(mutationDaughter);
+    if (at !== undefined) {
+      const x = pad + (at % GRID_SIZE + .5) * cw, y = pad + (Math.floor(at / GRID_SIZE) + .5) * ch, radius = Math.max(7, Math.min(cw, ch) * .94);
+      c.save(); c.strokeStyle = "#fff7d1"; c.lineWidth = Math.max(3, Math.min(cw, ch) * .42); c.beginPath(); c.arc(x, y, radius + 2, 0, Math.PI * 2); c.stroke();
+      c.strokeStyle = "#a94423"; c.lineWidth = Math.max(2, Math.min(cw, ch) * .26); c.beginPath(); c.arc(x, y, radius, 0, Math.PI * 2); c.stroke(); c.restore();
+    }
+  }
 }
 export default function BondHabitat() {
   const [mode, setMode] = useState<BondMode>("inherited"), [food, setFood] = useState<BondFood>("rich"), [seedText, setSeedText] = useState(String(SEED_DEFAULT));
@@ -70,28 +81,49 @@ export default function BondHabitat() {
   const [playing, setPlaying] = useState(false), [selected, setSelected] = useState<number | null>(null), [message, setMessage] = useState("Select an organism on the board to follow its connected bonds.");
   const [releasedIds, setReleasedIds] = useState<number[]>([]);
   const [cohortInspection, setCohortInspection] = useState<{ ids: number[]; label: string } | null>(null);
+  const [mutationEvidence, setMutationEvidence] = useState<{ birth: MutationBirth; before: BondFrame } | null>(null);
+  const [mutationFork, setMutationFork] = useState<MutationFork | null>(null);
+  const [scanning, setScanning] = useState(false);
+  const [pausedFrame, setPausedFrame] = useState<BondFrame | null>(null);
+  const [mutationMarker, setMutationMarker] = useState<number | null>(null);
+  const mutationCompareRef = useRef<HTMLButtonElement>(null);
+  const markerTimer = useRef<number | null>(null);
+  const habitatTimer = useRef<number | null>(null);
+  const frameAtCompare = useRef<BondFrame | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const habitatIntent = useRef(0);
   const invalidateReplayIntent = () => { habitatIntent.current++; };
   const ended = frame.world.generation >= 180 || frame.world.outcome === "extinct";
+  const comparing = mutationFork !== null && mutationEvidence !== null;
   const focus = useMemo(() => selected === null ? new Set<number>() : familyIds(selected, frame.bonds), [selected, frame.bonds]);
   const idToCell = useMemo(() => indexOrganisms(frame.world), [frame.world]);
   const advance = useCallback(() => {
     const next = stepBondHabitat(frame); if (next === frame) return;
     setFrame(next);
+    const followedAtDivision = selected === null ? null : familyIds(selected, frame.bonds);
+    const births = mutationBirths(frame, next).filter(birth => followedAtDivision === null || followedAtDivision.has(birth.parent));
+    if (births.length) {
+      setMutationEvidence({ before: frame, birth: births[0] });
+      setMutationMarker(births[0].daughter);
+      if (markerTimer.current !== null) window.clearTimeout(markerTimer.current);
+      markerTimer.current = window.setTimeout(() => setMutationMarker(null), 2400);
+      if (scanning) { setPlaying(false); setScanning(false); }
+      setMessage(`Historical observation · inherited change at generation ${births[0].generation}, daughter ${births[0].daughter}.`);
+    }
     const released = next.broken.filter(e => e.reason === "release").flatMap(e => [e.bond.parent, e.bond.daughter]);
     if (released.length) setReleasedIds(previous => [...new Set([...previous, ...released])].slice(-16));
     const selectedAt = selected === null ? -1 : next.world.organismId.findIndex((id, at) => id === selected && next.world.occupied[at] === 1);
     if (selected !== null && selectedAt < 0) { setSelected(null); setMessage(`Organism ${selected} was lost; follow cleared.`); }
     const events = [...next.broken.slice(0, 3).map(e => `Bond ${e.reason}: ${e.bond.parent} → ${e.bond.daughter}.`), ...next.formed.slice(0, 3).map(b => `Bond formed: ${b.parent} → ${b.daughter}.`)];
-    if (events.length && (selected === null || selectedAt >= 0)) setMessage(events.join(" "));
-    if (next.world.generation >= 180 || next.world.outcome === "extinct") setPlaying(false);
-  }, [frame, selected]);
-  useEffect(() => { if (!playing || ended) return; const timer = window.setInterval(advance, TICK_MS); return () => window.clearInterval(timer); }, [playing, ended, advance]);
-  useEffect(() => { const canvas = canvasRef.current; if (!canvas) return; const redraw = () => paint(canvas, frame, focus, idToCell); redraw(); const observer = new ResizeObserver(redraw); observer.observe(canvas); return () => observer.disconnect(); }, [frame, focus, idToCell]);
+    if (events.length && (selected === null || selectedAt >= 0) && !births.length) setMessage(events.join(" "));
+    if (next.world.generation >= 180 || next.world.outcome === "extinct") { setPlaying(false); setScanning(false); }
+  }, [frame, selected, scanning]);
+  useEffect(() => () => { if (markerTimer.current !== null) window.clearTimeout(markerTimer.current); }, []);
+  useEffect(() => { if (!playing || ended) return; habitatTimer.current = window.setInterval(advance, TICK_MS); return () => { if (habitatTimer.current !== null) window.clearInterval(habitatTimer.current); habitatTimer.current = null; }; }, [playing, ended, advance]);
+  useEffect(() => { const canvas = canvasRef.current; if (!canvas) return; const redraw = () => paint(canvas, frame, focus, idToCell, mutationMarker); redraw(); const observer = new ResizeObserver(redraw); observer.observe(canvas); return () => observer.disconnect(); }, [frame, focus, idToCell, mutationMarker, comparing]);
   const restart = () => {
     const seed = seedText.trim() === "" ? NaN : Number(seedText); if (!Number.isSafeInteger(seed) || seed < 0 || seed > 0xffffffff) { setMessage("Seed must be a non-negative whole number from 0 to 4294967295."); return; }
-    setPlaying(false); setSelected(null); setReleasedIds([]); setCohortInspection(null); setRunningSeed(seed); setFrame(createBondHabitat(seed, mode, food)); setMessage(`Restarted seed ${seed} · ${mode} bonds · ${food} food.`);
+    setPlaying(false); setScanning(false); setMutationEvidence(null); setMutationFork(null); setMutationMarker(null); if (markerTimer.current !== null) window.clearTimeout(markerTimer.current); setSelected(null); setReleasedIds([]); setCohortInspection(null); setRunningSeed(seed); setFrame(createBondHabitat(seed, mode, food)); setMessage(`Restarted seed ${seed} · ${mode} bonds · ${food} food.`);
   };
   const selectBoardCell = (event: React.MouseEvent<HTMLCanvasElement>) => {
     const rect = event.currentTarget.getBoundingClientRect(), pad = Math.max(10, Math.min(20, rect.width * .025));
@@ -120,7 +152,7 @@ export default function BondHabitat() {
     }
   };
   const adoptStudyFrame = (studyFrame: BondFrame, id: number) => {
-    setPlaying(false); setCohortInspection(null);
+    setPlaying(false); setScanning(false); setMutationEvidence(null); setMutationFork(null); setMutationMarker(null); setCohortInspection(null);
     setMode(studyFrame.mode); setFood(studyFrame.food);
     setSeedText(String(studyFrame.world.seed)); setRunningSeed(studyFrame.world.seed);
     setFrame(studyFrame); setReleasedIds([]);
@@ -131,7 +163,7 @@ export default function BondHabitat() {
     window.requestAnimationFrame(() => canvasRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }));
   };
   const adoptCohortFrame = (cohortFrame: BondFrame, ids: number[], row: { seed: number; mode: BondMode; food: BondFood; groups: unknown[] }, group: { size: number; meanPropensity: number; viableDaughters: number; status: string } | null) => {
-    setPlaying(false); setMode(row.mode); setFood(row.food);
+    setPlaying(false); setScanning(false); setMutationEvidence(null); setMutationFork(null); setMutationMarker(null); setMode(row.mode); setFood(row.food);
     setSeedText(String(row.seed)); setRunningSeed(row.seed); setFrame(cohortFrame); setReleasedIds([]);
     const member = ids[0] ?? null;
     setSelected(member);
@@ -154,12 +186,13 @@ export default function BondHabitat() {
     ...frame.formed.slice(0, 4).map(b => `Bond formed: ${b.parent} → ${b.daughter}`),
   ];
   return <div onClickCapture={invalidateReplayIntent} onChangeCapture={invalidateReplayIntent} onKeyDownCapture={invalidateReplayIntent}>
+    {comparing ? <BondMutationFamily key={`${mutationEvidence.birth.generation}-${mutationEvidence.birth.daughter}`} birth={mutationEvidence.birth} before={mutationEvidence.before} pausedGeneration={pausedFrame?.world.generation ?? generation} onReturn={() => { if (habitatTimer.current !== null) window.clearInterval(habitatTimer.current); setFrame(frameAtCompare.current ?? frame); frameAtCompare.current = null; setPausedFrame(null); setMutationFork(null); window.requestAnimationFrame(() => { mutationCompareRef.current?.focus(); mutationCompareRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }); }); }} /> : <>
     <main className={styles.page}>
     <header className={styles.header}><div><p className={styles.kicker}>LOCAL FIXED-RULE EXPERIMENT</p><h1>Bond habitat</h1><p>Follow a cell division. Can the pieces grow after a bond breaks?</p><p><Link href="/experiment/bonds/exchange">Energy exchange microscope →</Link> <span>Opt-in paired-world experiment</span></p></div><Link href="/">← LifePot home</Link></header>
     <section className={styles.layout} aria-label="Bond habitat experiment">
-      <div className={styles.boardWrap}><div className={styles.boardTop}><strong>Habitat · generation {generation} / 180</strong><span>{frame.world.stats.population} alive</span></div><canvas ref={canvasRef} className={styles.board} role="application" tabIndex={0} aria-label="50 by 50 habitat board; click an organism to follow its bonded family, or use arrow keys to move to an occupied neighbor" data-focus-organism-ids={focusIds.join(",")} onClick={selectBoardCell} onKeyDown={moveBoardFocus} />
+      <div className={styles.boardWrap}><div className={styles.boardTop}><strong>Habitat · generation {generation} / 180</strong><span>{frame.world.stats.population} alive</span></div><canvas ref={canvasRef} className={styles.board} role="application" tabIndex={0} aria-label="50 by 50 habitat board; click an organism to follow its bonded family, or use arrow keys to move to an occupied neighbor" data-focus-organism-ids={focusIds.join(",")} data-mutation-daughter-id={mutationMarker ?? ""} onClick={selectBoardCell} onKeyDown={moveBoardFocus} />
         <div className={styles.legend}><span><i className={styles.organismKey}/> organisms</span><span><i className={styles.bondKey}/> actual active parent–daughter bond</span></div>
-        <div className={styles.playControls}><button onClick={() => setPlaying(v => !v)} disabled={ended} aria-label={playing ? "Pause habitat" : "Start habitat"}>{playing ? "Pause" : generation ? "Resume" : "Start"}</button><button onClick={() => { setPlaying(false); advance(); }} disabled={ended}>Step 1 generation</button><span>{ended ? frame.world.outcome === "extinct" ? "Ended · population extinct" : "Ended · 180-generation observation complete" : playing ? "Running · one generation per 0.9 s" : "Paused"}</span></div>
+        <div className={styles.playControls}><button onClick={() => { setPlaying(v => !v); setScanning(false); }} disabled={ended} aria-label={playing ? scanning ? "Stop mutation search" : "Pause habitat" : generation ? "Resume habitat" : "Start habitat"}>{playing ? scanning ? "Stop search" : "Pause" : generation ? "Resume" : "Start"}</button><button onClick={() => { setPlaying(false); setScanning(false); advance(); }} disabled={ended}>Step 1 generation</button><span>{ended ? frame.world.outcome === "extinct" ? "Ended · population extinct" : "Ended · 180-generation observation complete" : scanning ? "Searching · ordinary speed · one generation per 0.9 s" : playing ? "Running · one generation per 0.9 s" : "Paused"}</span></div>
         <section className={styles.boardReadout} aria-label="Live bond and event details">
           <strong>{selected === null ? "Follow an organism" : `Following organism ID ${selected}`}</strong>
           {cohortInspection && <p><b>Recorded cohort origin · generation 90:</b> {cohortInspection.label} · enrolled IDs: {cohortInspection.ids.length ? cohortInspection.ids.join(", ") : "none"}.</p>}
@@ -172,6 +205,8 @@ export default function BondHabitat() {
           <p><b>Local events · generation {generation}:</b> {eventLines.length ? eventLines.join(" · ") : "none"}{frame.broken.length + frame.formed.length > eventLines.length ? ` · ${frame.broken.length + frame.formed.length - eventLines.length} more events` : ""}</p>
           {releasedIds.some(live) && <div className={styles.reselect}>Released living IDs: {releasedIds.filter(live).map(id => <button key={id} onClick={() => selectOrganism(id)}>Follow #{id}</button>)}</div>}
         </section>
+        <div className={styles.mutationSearch}><div><strong>Notice an inherited change</strong><p>Find a real newborn whose attachment value changed, then follow that branch beside its parent-value counterpart.</p></div><button onClick={() => { if (scanning) { setScanning(false); setPlaying(false); setMessage("Mutation search cancelled; habitat paused."); } else { setScanning(true); setPlaying(true); setMessage("Finding the next actual changed-propensity birth at ordinary speed."); } }} disabled={frame.mode !== "inherited" || ended}>{scanning ? "Cancel search" : "Find next mutation"}</button>{frame.mode !== "inherited" && <p className={styles.mutationGuard}>{frame.mode === "fixed" ? "Mutations are off in fixed mode; no changed propensity is produced." : "Mutations are off in this habitat; no changed propensity is produced."}</p>}</div>
+        {mutationEvidence && <section className={styles.mutationEvent} role="region" aria-label="Observed mutation"><div className={styles.eventHead}><div><span>HISTORICAL OBSERVATION · GENERATION {mutationEvidence.birth.generation}</span><h2>One daughter received a changed attachment value</h2></div><span className={styles.eventMark} aria-hidden="true">↳</span></div><p>Parent <b>#{mutationEvidence.birth.parent}</b> · before division {mutationEvidence.birth.parentValue}/255 → daughter <b>#{mutationEvidence.birth.daughter}</b> {mutationEvidence.birth.daughterValue}/255. This was the measured newborn; its board marker fades after 2.4 seconds.</p><button ref={mutationCompareRef} onClick={() => { setPlaying(false); if (habitatTimer.current !== null) window.clearInterval(habitatTimer.current); frameAtCompare.current = frame; setPausedFrame(frame); setScanning(false); setMutationFork(createMutationFork(mutationEvidence.before, mutationEvidence.birth)); }}>Compare family histories</button><button className={styles.clearMutation} onClick={() => { setMutationEvidence(null); setMutationMarker(null); if (markerTimer.current !== null) window.clearTimeout(markerTimer.current); }}>Clear historical evidence</button></section>}
       </div>
       <aside className={styles.panel}>
         <h2>Experiment rules</h2><p className={styles.note}>Attached grazers stay put, even when a neighboring cell has more food. A bond may release or disappear when an endpoint dies. This world runs locally, without Jev.</p>
@@ -188,5 +223,6 @@ export default function BondHabitat() {
     </main>
     <BondStudy currentIntent={() => habitatIntent.current} onVisit={adoptStudyFrame} />
     <BondCohort currentIntent={() => habitatIntent.current} onVisit={adoptCohortFrame} />
+    </>}
   </div>;
 }
