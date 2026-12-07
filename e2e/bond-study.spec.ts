@@ -11,9 +11,9 @@ for (const width of [390,1280]) test(`reconstruct a measured group history at ${
     const details = page.getByRole('region',{name:'Live bond and event details'});
     await expect(details).toContainText(`Following organism ID ${id}`);
     await expect(details).toContainText(generation === 116 ? 'connected IDs: 97' : /Active bond/);
-    await expect(page.getByRole('button',{name:'Start habitat'})).toBeEnabled();
+    await expect(page.getByRole('button',{name:'Resume habitat'})).toBeEnabled();
   }
-  await page.getByRole('button',{name:'Start habitat'}).click();
+  await page.getByRole('button',{name:'Resume habitat'}).click();
   await expect(page.getByText('Habitat · generation 134 / 180',{exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Pause habitat'}).click();
   await study.getByText('Compare the ten matched seeds').click();
