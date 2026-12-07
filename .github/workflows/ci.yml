@@ -19,7 +19,7 @@ jobs:
       - uses: actions/checkout@v7
       - name: Trust this mounted checkout
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: 22
           cache: npm
@@ -46,7 +46,7 @@ jobs:
       - uses: actions/checkout@v7
       - name: Trust this mounted checkout
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: 22
           cache: npm
