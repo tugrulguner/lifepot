@@ -6,6 +6,8 @@ import { GRID_SIZE } from "@/game/world";
 import { roleColor } from "@/game/world-presentation";
 import { microscopicSprite, paintResourceField } from "@/game/microscopic-renderer";
 import { createMutationFork, stepMutationFork } from "@/game/bond-mutation";
+import { familyDifferenceAt } from "@/game/bond-first-difference";
+import type { DifferenceMetric, FamilyDifference } from "@/game/bond-first-difference";
 import type { MutationBirth, MutationFork } from "@/game/bond-mutation";
 import styles from "./BondMutationFamily.module.css";
 
@@ -28,13 +30,14 @@ function armOutcome(fork: MutationFork, observed: boolean) {
   const daughterAlive = aliveAt(arm.frame, fork.birth.daughter) >= 0;
   return { arm, daughterAlive };
 }
-function FamilyMacro({ fork, observed }: { fork: MutationFork; observed: boolean }) {
+function FamilyMacro({ fork, observed, highlightCell, highlightLabel, preBirth = false }: { fork: MutationFork; observed: boolean; highlightCell?: number; highlightLabel?: string; preBirth?: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const { arm, daughterAlive } = armOutcome(fork, observed);
+  const { arm } = armOutcome(fork, observed);
+  const daughterAlive = !preBirth && aliveAt(arm.frame, fork.birth.daughter) >= 0;
   const frame = arm.frame;
   const focusId = daughterAlive ? fork.birth.daughter : arm.livingDescendants[0];
-  const centerAt = focusId === undefined ? fork.birth.daughterAt : aliveAt(frame, focusId);
-  const caption = daughterAlive ? `Centered on daughter #${focusId}` : focusId === undefined ? 'No living family · showing birth site' : `Centered on surviving descendant #${focusId}`;
+  const centerAt = highlightCell ?? (focusId === undefined ? fork.birth.daughterAt : aliveAt(frame, focusId));
+  const caption = highlightCell !== undefined ? "Centered on the shared comparison cell" : daughterAlive ? `Centered on daughter #${focusId}` : focusId === undefined ? 'No living family · showing birth site' : `Centered on surviving descendant #${focusId}`;
   const daughterValue = frame.propensity.get(fork.birth.daughter);
   const bondActive = frame.bonds.some(edge => edge.daughter === fork.birth.daughter);
 
@@ -43,7 +46,7 @@ function FamilyMacro({ fork, observed }: { fork: MutationFork; observed: boolean
     if (!canvas) return;
     const draw = () => {
       const center = [centerAt % GRID_SIZE, Math.floor(centerAt / GRID_SIZE)] as const;
-      const family = new Set([fork.birth.daughter, ...arm.livingDescendants]);
+      const family = new Set(preBirth ? [] : [fork.birth.daughter, ...arm.livingDescendants]);
       const rect = canvas.getBoundingClientRect();
       if (rect.width < 20 || rect.height < 20) return;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -59,6 +62,10 @@ function FamilyMacro({ fork, observed }: { fork: MutationFork; observed: boolean
       for (let y = 0; y < span; y++) for (let x = 0; x < span; x++) {
         const wx = (center[0] + x - half + GRID_SIZE) % GRID_SIZE, wy = (center[1] + y - half + GRID_SIZE) % GRID_SIZE, at = wy * GRID_SIZE + wx;
         context.strokeStyle = '#1a48451c'; context.lineWidth = .55; context.strokeRect(left + x * cell, top + y * cell, cell, cell);
+        if (highlightCell !== undefined && at === highlightCell) {
+          context.strokeStyle = "#d04b28"; context.lineWidth = Math.max(3, cell * .13);
+          context.setLineDash([cell * .18, cell * .1]); context.strokeRect(left + x * cell + 2, top + y * cell + 2, cell - 4, cell - 4); context.setLineDash([]);
+        }
         const id = frame.world.occupied[at] ? frame.world.organismId[at] : 0;
         if (!id) continue;
         const role = frame.world.config.rules?.species[frame.world.ruleSpecies[at] - 1]?.role;
@@ -90,43 +97,106 @@ function FamilyMacro({ fork, observed }: { fork: MutationFork; observed: boolean
     draw();
     const observer = new ResizeObserver(draw); observer.observe(canvas);
     return () => observer.disconnect();
-  }, [frame, centerAt, arm.livingDescendants, fork.birth.daughter]);
+  }, [frame, centerAt, arm.livingDescendants, fork.birth.daughter, highlightCell, preBirth]);
 
   return <figure className={styles.macro}>
-    <figcaption>{observed ? "Observed change" : "Parent value instead"}<span>generation {frame.world.generation}</span></figcaption>
-    <canvas ref={canvasRef} aria-label={`${observed ? "Observed" : "Unchanged"} family close-up at generation ${frame.world.generation}`} />
-    <small className={styles.focus}>{caption}</small>
-    <div className={styles.macroKey}><span><i className={styles.daughterKey}/> focal daughter</span><span><i className={styles.familyKey}/> living lineage</span></div>
-    <p>{daughterAlive ? `Daughter #${fork.birth.daughter} is living` : `Daughter #${fork.birth.daughter} is no longer living`} · attachment now {daughterValue === undefined ? "unavailable" : `${daughterValue}/255`} · daughter bond {bondActive ? "attached" : "not attached"} · {arm.livingDescendants.length} living descendants · Family pieces that grew after a split: {arm.growingPieces} · {frame.world.outcome === "extinct" ? "world extinct" : frame.world.generation >= 180 ? "180-generation horizon reached" : "world still running"}</p>
+    <figcaption>{preBirth ? "Shared native frame" : observed ? "Observed change" : "Parent value instead"}<span>generation {frame.world.generation}</span></figcaption>
+    <canvas ref={canvasRef} aria-label={`${preBirth ? "Shared native" : observed ? "Observed" : "Unchanged"} family close-up at generation ${frame.world.generation}${highlightCell === undefined ? "" : `, comparison cell ${highlightCell}`}`} />
+    <small className={styles.focus}>{preBirth ? "Focal birth has not happened" : highlightCell === undefined ? caption : `${caption} · ${highlightLabel ?? "comparison site"}`}</small>
+    {!preBirth && <><div className={styles.macroKey}><span><i className={styles.daughterKey}/> focal daughter</span><span><i className={styles.familyKey}/> living lineage</span></div>
+    <p>{daughterAlive ? `Daughter #${fork.birth.daughter} is living` : `Daughter #${fork.birth.daughter} is no longer living`} · attachment now {daughterValue === undefined ? "unavailable" : `${daughterValue}/255`} · daughter bond {bondActive ? "attached" : "not attached"} · {arm.livingDescendants.length} living descendants · Family pieces that grew after a split: {arm.growingPieces} · {frame.world.outcome === "extinct" ? "world extinct" : frame.world.generation >= 180 ? "180-generation horizon reached" : "world still running"}</p></>}
   </figure>;
 }
 
 export default function BondMutationFamily({ birth, before, pausedGeneration, onReturn }: Props) {
   const sectionRef = useRef<HTMLElement>(null);
   const returnRef = useRef<HTMLButtonElement>(null);
-  const [fork, setFork] = useState(() => createMutationFork(before, birth));
+  const resultRef = useRef<HTMLDivElement>(null);
+  const [originalFork] = useState(() => createMutationFork(before, birth));
+  const [beforeBirthFork] = useState<MutationFork>(() => ({
+    birth,
+    observed: { frame: before, descendantBirthCells: [], livingDescendants: [], growingPieces: 0 },
+    unchanged: { frame: before, descendantBirthCells: [], livingDescendants: [], growingPieces: 0 },
+    ended: false,
+  }));
+  const [fork, setFork] = useState(originalFork);
+  const [preBirth, setPreBirth] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [notice, setNotice] = useState("");
-  useEffect(() => { window.requestAnimationFrame(() => { sectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); returnRef.current?.focus(); }); }, []);
-  useEffect(() => { if (!playing || fork.ended) return; const timer = window.setInterval(() => setFork(current => stepMutationFork(current)), TICK_MS); return () => window.clearInterval(timer); }, [playing, fork.ended]);
+  const [metric, setMetric] = useState<DifferenceMetric>("attachment");
+  const [searching, setSearching] = useState(false);
+  const [result, setResult] = useState<{ previous: MutationFork; difference: FamilyDifference } | null>(null);
+  const [rewindNote, setRewindNote] = useState("");
+  const searchToken = useRef(0);
+
+  useEffect(() => { window.requestAnimationFrame(() => { sectionRef.current?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "start" }); returnRef.current?.focus(); }); }, []);
+  useEffect(() => { if (!playing || fork.ended || searching) return; const timer = window.setInterval(() => { if (preBirth) { setFork(originalFork); setPreBirth(false); } else setFork(current => stepMutationFork(current)); setRewindNote(""); }, TICK_MS); return () => window.clearInterval(timer); }, [playing, fork.ended, searching, preBirth, originalFork]);
+  useEffect(() => () => { searchToken.current++; }, []);
   const advance = () => {
-    if (fork.ended) { setPlaying(false); return; }
-    setFork(current => stepMutationFork(current));
+    if (fork.ended) return;
+    if (preBirth) { setFork(originalFork); setPreBirth(false); }
+    else setFork(current => stepMutationFork(current));
+    setRewindNote("");
     setNotice("Both histories advanced by one native generation.");
   };
   const compareToEnd = () => {
-    setPlaying(false);
-    setFork(current => {
-      let next = current;
-      for (let generation = 0; generation < 180 && !next.ended; generation++) next = stepMutationFork(next);
-      return next;
-    });
+    setPlaying(false); setResult(null); setRewindNote(""); setPreBirth(false);
+    setFork(current => { let next = preBirth ? originalFork : current; for (let generation = 0; generation < 180 && !next.ended; generation++) next = stepMutationFork(next); return next; });
     setNotice("Both histories advanced together to the first native terminal state or horizon.");
   };
+  const cancelSearch = () => { searchToken.current++; setSearching(false); setNotice("First-difference search cancelled; both histories are unchanged."); };
+  const findFirstDifference = async () => {
+    const token = ++searchToken.current;
+    setPlaying(false); setSearching(true); setNotice(`Searching from the original verified fork for ${metric === "attachment" ? "the focal birth attachment" : "the first unequal family-birth count"}…`);
+    let current = originalFork;
+    let previous = originalFork;
+    let found: FamilyDifference | null = null;
+    let matched: MutationFork | null = null;
+    while (token === searchToken.current) {
+      found = familyDifferenceAt(current, metric);
+      if (found) { matched = current; break; }
+      if (current.ended || metric === "attachment") break;
+      previous = current;
+      current = stepMutationFork(current);
+      // Yield frequently so cancellation, input and paint remain responsive.
+      if (current.observed.frame.world.generation % 4 === 0) await new Promise<void>(resolve => window.setTimeout(resolve, 0));
+    }
+    if (token !== searchToken.current) return;
+    setSearching(false); setPreBirth(false); setRewindNote("");
+    if (found && matched) {
+      setFork(matched); setResult({ previous, difference: found });
+      setNotice(`First ${metric === "attachment" ? "attachment" : "birth-count"} difference found at generation ${found.generation}.`);
+      window.requestAnimationFrame(() => resultRef.current?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: window.innerWidth < 680 ? "end" : "center" }));
+    } else {
+      setResult(null); setFork(current); setNotice(metric === "attachment" ? "No attachment difference at the focal birth." : `Family birth counts stayed equal through generation ${current.observed.frame.world.generation}${current.ended ? ", when a paired native stop was reached" : ", the search horizon"}.`);
+    }
+  };
+  const rewindOne = () => {
+    if (!result) return;
+    const generation = result.previous.observed.frame.world.generation;
+    setPlaying(false);
+    if (result.difference.generation === birth.generation && generation === birth.generation) {
+      setFork(beforeBirthFork); setPreBirth(true);
+      setRewindNote(`generation ${before.world.generation} · shared native frame before focal birth`);
+    } else {
+      setFork(result.previous); setPreBirth(false);
+      setRewindNote(`generation ${generation} · immediately preceding paired frame; histories may already have diverged`);
+    }
+    setNotice("Rewound both paths by one native generation. Replay uses the ordinary 0.9-second step.");
+  };
+  const currentGeneration = fork.observed.frame.world.generation;
+  const difference = !searching && result?.difference.generation === currentGeneration ? result.difference : undefined;
+  const highlightCell = difference?.cell ?? (rewindNote ? result?.difference.cell : undefined);
+  const branchHighlightLabel = (observed: boolean) => {
+    if (difference?.metric !== "births") return difference?.metric === "attachment" ? "focal birth attachment site" : undefined;
+    const surplusObserved = difference.observed > difference.unchanged;
+    return observed === surplusObserved ? "surplus native family birth in this branch" : "no family birth at this site this step";
+  };
+
   return <section ref={sectionRef} className={styles.shell} role="region" aria-label="Paired family histories">
     <header className={styles.header}>
       <div><p className={styles.eyebrow}>ONE BIRTH · TWO CONTINUATIONS</p><h2>What changed for this family?</h2><p>Same birth, same generation. Only the daughter’s attachment value changes between the two histories.</p></div>
-      <button ref={returnRef} className={styles.return} onClick={() => { setPlaying(false); onReturn(); }}>Return to habitat</button>
+      <button ref={returnRef} className={styles.return} onClick={() => { searchToken.current++; setSearching(false); setPlaying(false); onReturn(); }}>Return to habitat</button>
     </header>
     <div className={styles.birthLine}>
       <span>generation {birth.generation} · parent #{birth.parent} → daughter #{birth.daughter}</span>
@@ -135,14 +205,30 @@ export default function BondMutationFamily({ birth, before, pausedGeneration, on
       <span>Habitat paused at generation {pausedGeneration}</span>
     </div>
     <div className={styles.pairs}>
-      <FamilyMacro fork={fork} observed />
-      <FamilyMacro fork={fork} observed={false} />
+      <FamilyMacro fork={fork} observed highlightCell={highlightCell} highlightLabel={branchHighlightLabel(true)} preBirth={preBirth} />
+      <FamilyMacro fork={fork} observed={false} highlightCell={highlightCell} highlightLabel={branchHighlightLabel(false)} preBirth={preBirth} />
+    </div>
+    {difference && <div ref={resultRef} className={styles.difference} role="group" aria-label="First family difference" aria-live="polite">
+      <strong>{difference.metric === "attachment" ? "Attachment differed at the focal birth" : "First unequal family-birth count"} · generation {difference.generation}</strong>
+      <span>{difference.metric === "attachment" ? `Observed parent bond: ${difference.observed ? "attached" : "not attached"} · unchanged parent bond: ${difference.unchanged ? "attached" : "not attached"}` : `Observed branch: ${difference.observed} · unchanged branch: ${difference.unchanged} native family births`}</span>
+      <span>Cell {difference.cell % GRID_SIZE}, {Math.floor(difference.cell / GRID_SIZE)} is highlighted on both boards.</span>
+      <p>{difference.metric === "attachment" ? "The same daughter attached in one history but not in the other. This does not explain every later family difference." : `${difference.observed > difference.unchanged ? "The observed branch" : "The unchanged branch"} recorded a birth at the marked site. The other family had no birth there this step. The totals cover the whole family.`}</p>
+      <button onClick={rewindOne} aria-label="Rewind one generation">Rewind one generation</button>
+    </div>}
+    {rewindNote && <p className={styles.rewind} role="status">{rewindNote}. {preBirth ? "No daughter or family metrics are shown before the focal birth." : "The paired branches retain their own native state; the earlier frame is not assumed to be shared."}</p>}
+    <div className={styles.search}>
+      <label htmlFor="family-difference-metric">Find the first difference by</label>
+      <select id="family-difference-metric" aria-label="First difference outcome" value={metric} onChange={event => setMetric(event.target.value as DifferenceMetric)} disabled={searching}>
+        <option value="attachment">Attachment at birth</option><option value="births">Family births this generation</option>
+      </select>
+      {searching ? <button onClick={cancelSearch}>Cancel search</button> : <button onClick={findFirstDifference}>Find first difference</button>}
+      <span>Every search starts from the original verified fork, even after playback or a previous result.</span>
     </div>
     <div className={styles.controls}>
-      <button onClick={() => setPlaying(value => !value)} disabled={fork.ended}>{playing ? "Pause both histories" : "Resume both at 1×"}</button>
-      <button onClick={advance} disabled={fork.ended}>Advance both 1 generation</button>
-      <button onClick={compareToEnd} disabled={fork.ended}>Compare to native end</button>
-      <span>{fork.ended ? `Matched comparison ended at generation ${fork.observed.frame.world.generation}.` : `Both histories · generation ${fork.observed.frame.world.generation} · 1× is one generation per 0.9 s`}</span>
+      <button onClick={() => setPlaying(value => !value)} disabled={fork.ended || searching}>{playing ? "Pause both histories" : "Resume both at 1×"}</button>
+      <button onClick={advance} disabled={fork.ended || searching}>Advance both 1 generation</button>
+      <button onClick={compareToEnd} disabled={fork.ended || searching}>Compare to native end</button>
+      <span>{fork.ended ? `Matched comparison ended at generation ${currentGeneration}.` : `Both histories · generation ${currentGeneration} · 1× is one generation per 0.9 s`}</span>
     </div>
     <p className={styles.note}>These are two deterministic paths, not a prediction or a claim that either value is better. Later organism IDs belong to their own history; only branch-local parentage links the family.</p>
     <p className={styles.live} role="status" aria-live="polite">{notice}</p>
