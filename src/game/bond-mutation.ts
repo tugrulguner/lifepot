@@ -10,7 +10,7 @@ type MutationBirth = {
   parentAt: number | null;
   daughterAt: number;
 };
-type MutationArm = { frame: BondFrame; livingDescendants: readonly number[]; growingPieces: number };
+type MutationArm = { frame: BondFrame; descendantBirthCells: readonly number[]; livingDescendants: readonly number[]; growingPieces: number };
 type MutationFork = { birth: MutationBirth; observed: MutationArm; unchanged: MutationArm; ended: boolean };
 type Piece = { ids: readonly number[]; generation: number; key: string };
 type InternalArm = MutationArm & { family: Set<number>; pendingPieces: Piece[]; growingPieceIds: Set<string> };
@@ -70,8 +70,12 @@ export function splitComponents(previous: readonly number[][], current: readonly
   return [...splitIndices].map((index) => current[index]);
 }
 function refreshArm(frame: BondFrame, birth: MutationBirth, family: Set<number>, priorComponents: number[][], pendingPieces: Piece[], growingPieceIds: Set<string>): InternalArm {
+  const descendantBirthCells: number[] = [];
   for (const event of frame.world.events) {
-    if (event.kind === "birth" && event.parentId !== undefined && family.has(event.parentId)) family.add(event.organismId);
+    if (event.kind === "birth" && event.parentId !== undefined && family.has(event.parentId)) {
+      family.add(event.organismId);
+      if (event.organismId !== birth.daughter) descendantBirthCells.push(event.at);
+    }
   }
   const living = livingIds(frame);
   const components = componentSets(frame, family);
@@ -102,7 +106,7 @@ function refreshArm(frame: BondFrame, birth: MutationBirth, family: Set<number>,
     }
   }
   return {
-    frame, family, pendingPieces: remaining, growingPieceIds,
+    frame, family, descendantBirthCells, pendingPieces: remaining, growingPieceIds,
     livingDescendants: [...family].filter((id) => id !== birth.daughter && living.has(id)).sort((a, b) => a - b),
     growingPieces: growingPieceIds.size,
   };
@@ -151,7 +155,7 @@ function sameBirth(a: MutationBirth, b: MutationBirth): boolean {
 /** Fork on the measured birth step; only the focal daughter is restored before attachment. */
 export function createMutationFork(before: BondFrame, birth: MutationBirth): MutationFork {
   if (before.mode !== "inherited" || birth.generation !== before.world.generation + 1) throw new RangeError("mutation fork must target the next inherited birth generation");
-  const seed = (): InternalArm => ({ frame: before, family: new Set([birth.daughter]), pendingPieces: [], growingPieceIds: new Set(), livingDescendants: [], growingPieces: 0 });
+  const seed = (): InternalArm => ({ frame: before, descendantBirthCells: [], family: new Set([birth.daughter]), pendingPieces: [], growingPieceIds: new Set(), livingDescendants: [], growingPieces: 0 });
   // This ordinary native step is also the measurement used to validate the supplied event;
   // reuse it for the observed arm rather than stepping the habitat a second time.
   const observed = advanceArm(seed(), birth);
