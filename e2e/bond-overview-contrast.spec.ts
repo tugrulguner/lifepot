@@ -71,7 +71,10 @@ test("bond overview keeps resource geography legible without green grain competi
     expect(pixels.low).toBeGreaterThan(100);
     expect(pixels.high).toBeGreaterThan(100);
     expect(pixels.stockContrast, 'rich and depleted regions must still differ').toBeGreaterThan(9);
-    expect(pixels.grain, 'local texture should be quieter than the unfiltered field').toBeLessThan(viewport.width === 390 ? 6 : 4);
+    // Frozen Chromium control, same seed, generation and unoccupied samples on
+    // the default renderer. The raster unit test also switches treatments live.
+    const defaultGrain = viewport.width === 390 ? 9.0576 : 5.4964;
+    expect(pixels.grain / defaultGrain, 'grain relative to the unfiltered baseline').toBeLessThan(.65);
     expect(Math.min(...pixels.darkPixels), 'sprite contrast at occupied cells').toBeGreaterThan(0);
   }
   await testInfo.attach('overview-measurements', {body:JSON.stringify(measurements), contentType:'application/json'});

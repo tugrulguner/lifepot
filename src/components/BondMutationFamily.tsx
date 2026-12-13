@@ -180,7 +180,11 @@ export default function BondMutationFamily({ birth, before, pausedGeneration, on
   const searchToken = useRef(0);
   const followPanelRef = useRef<HTMLElement>(null);
   const followingId = newbornFollow?.state.organismId;
-  useEffect(() => { if (followingId !== undefined) followPanelRef.current?.focus(); }, [followingId]);
+  useEffect(() => {
+    if (followingId === undefined || !followPanelRef.current) return;
+    followPanelRef.current.scrollIntoView({ behavior: "instant", block: "start" });
+    followPanelRef.current.focus({ preventScroll: true });
+  }, [followingId]);
 
   useEffect(() => { window.requestAnimationFrame(() => { sectionRef.current?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "start" }); returnRef.current?.focus(); }); }, []);
   const stepPair = useCallback(() => {
@@ -236,7 +240,10 @@ export default function BondMutationFamily({ birth, before, pausedGeneration, on
     if (found && matched) {
       setFork(matched); setResult({ previous, difference: found });
       setNotice(`First ${metric === "attachment" ? "attachment" : "birth-count"} difference found at generation ${found.generation}.`);
-      window.requestAnimationFrame(() => resultRef.current?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: window.innerWidth < 680 ? "end" : "center" }));
+      // A birth can be followed immediately from either board. Do not leave a
+      // result animation moving the viewport after the player selects it.
+      const instant = metric === "births" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      window.requestAnimationFrame(() => resultRef.current?.scrollIntoView({ behavior: instant ? "instant" : "smooth", block: window.innerWidth < 680 ? "end" : "center" }));
     } else {
       setResult(null); setFork(current); setNotice(metric === "attachment" ? "No attachment difference at the focal birth." : `Family birth counts stayed equal through generation ${current.observed.frame.world.generation}${current.ended ? ", when a paired native stop was reached" : ", the search horizon"}.`);
     }
