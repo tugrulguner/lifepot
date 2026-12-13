@@ -1,0 +1,7 @@
+# Paired family microscope
+
+`public/art/lens-bed.webp` is a cosmetic material, not a micrograph, a food map or a recording. GPT Image 2 (`gpt-image-2-medium`, reported quality low; request `fc461a1c-5c33-479d-9a92-89529e2a739d`) produced a 1254 × 1254 PNG of monochrome etched hydrogel with fine translucent mineral wisps, no organisms or objects. Source SHA-256: `f5f7c0ab893e297dfb036a45d740ed9d674a0c33b6b0b3923b3f9b0891124c70`.
+
+Offline processing: resize to 512 × 512 with Sharp, grayscale, stretch the 1st–99th percentile range. Blend each opposing pair of columns, then rows, using `(1 + cos(πj / 48)) / 4` of the difference at distance `j < 48` from the edge, rounding the adjustment to an integer. WebP quality 86. The derived texture repeats every five cells and is optional: the native field and stock marks render without it.
+
+The flecks expose a fixed scatter pattern at each site in proportion to the square root of its current resource byte divided by 255. They show relative food stock, not a count of separate objects or an intake rate. A feeding event can coincide with zero remaining food or a net loss of energy. Only paired occupied frames of the tracked ID supply the energy direction. The microscope interpolates consecutive positions for display; the engine still steps on the wrapped grid. Motion and membrane flex are illustrations of moves and events, not simulated physics or new traits.

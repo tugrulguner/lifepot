@@ -48,7 +48,7 @@ export default function NewbornEventReadout({ follow, previous }: { follow: Newb
     </div>}
     <details className={styles.followDetails}>
       <summary>How to read this follow</summary>
-      <p>Markers identify native organisms only on the branch being followed. Feeding is an event at a site, not proof of a net energy gain. Arrows compare stored energy while the organism is alive in both generations. Energy at death comes from the death record. Birth and death cues describe only events recorded in the displayed generation.</p>
+      <p>The gold ring tracks the newborn. The dashed square marks the same place in the other history. Green flecks show local food stock, not individual food items. The × marks a recorded death. Feeding is an event at a site, not proof of a net energy gain. Arrows compare stored energy while the organism is alive in both generations. Energy at death comes from the death record. Birth and death cues describe only events recorded in the displayed generation.</p>
     </details>
   </div>;
 }
