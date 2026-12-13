@@ -44,7 +44,7 @@ function paint(canvas: HTMLCanvasElement, frame: BondFrame, focus: Set<number>, 
   const c = canvas.getContext("2d"); if (!c) return; c.setTransform(dpr, 0, 0, dpr, 0, 0);
   c.fillStyle = "#9baba4"; c.fillRect(0, 0, rect.width, rect.height);
   const pad = Math.max(10, Math.min(20, rect.width * .025)), cw = (rect.width - 2 * pad) / GRID_SIZE, ch = (rect.height - 2 * pad) / GRID_SIZE;
-  paintResourceField(c, pad, cw, ch, rect.width, rect.height, frame.world.resources, frame.world.hazards, false, { x: 25, y: 25, span: 50 });
+  paintResourceField(c, pad, cw, ch, rect.width, rect.height, frame.world.resources, frame.world.hazards, false, { x: 25, y: 25, span: 50 }, { reduceCosmeticGrain: true });
   for (let i = 0; i < frame.world.guild.length; i++) if (frame.world.guild[i]) {
     const id = frame.world.organismId[i], x = i % GRID_SIZE, y = Math.floor(i / GRID_SIZE), role = frame.world.config.rules?.species[frame.world.ruleSpecies[i] - 1]?.role;
     const color = roleColor(role, "bond"), pitch = Math.min(cw, ch), sprite = microscopicSprite(role, color, id % 12, pitch, 1);

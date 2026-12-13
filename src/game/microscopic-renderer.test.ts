@@ -3,7 +3,7 @@ import { fieldStrength, hazardHatchAlpha, microscopicPortrait, microscopicSprite
 import materials from "./habitat-materials.json";
 
 let images: Uint8ClampedArray[] = [];
-function paint(resources: Uint8Array, hazards = new Uint8Array(2500), showHazards = false, camera = {x:25,y:25,span:50}) {
+function paint(resources: Uint8Array, hazards = new Uint8Array(2500), showHazards = false, camera = {x:25,y:25,span:50}, options?: { reduceCosmeticGrain?: boolean }) {
   images = [];
   const makeCanvas = () => {
     let data: Uint8ClampedArray;
@@ -11,11 +11,36 @@ function paint(resources: Uint8Array, hazards = new Uint8Array(2500), showHazard
     return { width: 0, height: 0, getContext: () => ctx };
   };
   vi.stubGlobal("document", { createElement: makeCanvas });
-  paintResourceField({ drawImage() {}, save() {}, restore() {}, set globalCompositeOperation(_v: string) {}, set globalAlpha(_v: number) {} } as unknown as CanvasRenderingContext2D, 0, 1, 1, 50, 50, resources, hazards, showHazards, camera);
+  paintResourceField({ drawImage() {}, save() {}, restore() {}, set globalCompositeOperation(_v: string) {}, set globalAlpha(_v: number) {} } as unknown as CanvasRenderingContext2D, 0, 1, 1, 50, 50, resources, hazards, showHazards, camera, options);
   return images;
 }
 
 describe("native habitat resource field encoding", () => {
+  it("reduces grain within known stock bands without washing out the food scale", () => {
+    const values = Uint8Array.from({ length: 2500 }, (_, i) => i % 50 < 16 ? 32 : i % 50 < 33 ? 128 : 224);
+    const normal = paint(values)[0];
+    const overview = paint(values, undefined, false, undefined, { reduceCosmeticGrain: true })[0];
+    // Switching the treatment on the same array must invalidate the raster both ways.
+    expect(overview).toBeDefined();
+    expect(paint(values)[0]).toEqual(normal);
+    const measure = (image: Uint8ClampedArray, start: number, channel: number) => {
+      let sum = 0, squares = 0, count = 0;
+      // Sample only constant-stock interiors, away from interpolation at seams.
+      for (let y = 20; y < 180; y++) for (let x = start; x < start + 48; x++) {
+        const v = image[(y * 200 + x) * 4 + channel];
+        sum += v; squares += v * v; count++;
+      }
+      const mean = sum / count;
+      return { mean, spread: Math.sqrt(squares / count - mean * mean) };
+    };
+    for (const x of [8, 74, 140]) for (const channel of [0, 1, 2]) {
+      const before = measure(normal, x, channel);
+      const after = measure(overview, x, channel);
+      expect(Math.abs(before.mean - after.mean)).toBeLessThan(1);
+      if (channel === 2) expect(after.spread).toBe(before.spread);
+      else expect(after.spread).toBeLessThan(before.spread * .5);
+    }
+  });
   it("keeps the species body color as anchor at native, detailed, and portrait scales", () => {
     const stops: string[] = [];
     const fills: string[] = [];
