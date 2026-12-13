@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { createBondHabitat, stepBondHabitat } from "@/game/bond-habitat";
 import type { BondFood, BondFrame, BondMode } from "@/game/bond-contract";
@@ -74,7 +74,11 @@ function paint(canvas: HTMLCanvasElement, frame: BondFrame, focus: Set<number>, 
     }
   }
 }
+// The server can display the settings before React can apply a player's input.
+const subscribeToHydration = () => () => {};
+
 export default function BondHabitat() {
+  const ready = useSyncExternalStore(subscribeToHydration, () => true, () => false);
   const [mode, setMode] = useState<BondMode>("inherited"), [food, setFood] = useState<BondFood>("rich"), [seedText, setSeedText] = useState(String(SEED_DEFAULT));
   const [frame, setFrame] = useState<BondFrame>(() => createBondHabitat(SEED_DEFAULT, "inherited", "rich"));
   const [runningSeed, setRunningSeed] = useState(SEED_DEFAULT);
@@ -189,8 +193,17 @@ export default function BondHabitat() {
     {comparing ? <BondMutationFamily key={`${mutationEvidence.birth.generation}-${mutationEvidence.birth.daughter}`} birth={mutationEvidence.birth} before={mutationEvidence.before} pausedGeneration={pausedFrame?.world.generation ?? generation} onReturn={() => { if (habitatTimer.current !== null) window.clearInterval(habitatTimer.current); setFrame(frameAtCompare.current ?? frame); frameAtCompare.current = null; setPausedFrame(null); setMutationFork(null); window.requestAnimationFrame(() => { mutationCompareRef.current?.focus(); mutationCompareRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }); }); }} /> : <>
     <main className={styles.page}>
     <header className={styles.header}><div><p className={styles.kicker}>LOCAL FIXED-RULE EXPERIMENT</p><h1>Bond habitat</h1><p>Follow a cell division. Can the pieces grow after a bond breaks?</p><p><Link href="/experiment/bonds/exchange">Energy exchange microscope →</Link> <span>Opt-in paired-world experiment</span></p></div><Link href="/">← LifePot home</Link></header>
+    <fieldset className={styles.controls} disabled={!ready}>
     <section className={styles.layout} aria-label="Bond habitat experiment">
-      <div className={styles.boardWrap}><div className={styles.boardTop}><strong>Habitat · generation {generation} / 180</strong><span>{frame.world.stats.population} alive</span></div><canvas ref={canvasRef} className={styles.board} role="application" tabIndex={0} aria-label="50 by 50 habitat board; click an organism to follow its bonded family, or use arrow keys to move to an occupied neighbor" data-focus-organism-ids={focusIds.join(",")} data-mutation-daughter-id={mutationMarker ?? ""} onClick={selectBoardCell} onKeyDown={moveBoardFocus} />
+      <div className={styles.boardWrap}>
+        <div className={styles.stage}>
+          <div className={styles.boardTop}><strong>Habitat · generation {generation} / 180</strong><span>{frame.world.stats.population} alive</span></div>
+          <canvas inert={!ready} ref={canvasRef} className={styles.board} role="application" tabIndex={0} aria-label="50 by 50 habitat board; click an organism to follow its bonded family, or use arrow keys to move to an occupied neighbor" data-focus-organism-ids={focusIds.join(",")} data-mutation-daughter-id={mutationMarker ?? ""} onClick={selectBoardCell} onKeyDown={moveBoardFocus} />
+          {!ready && <div className={styles.preparing} role="status">
+            <span>Preparing habitat…</span>
+            <noscript>Enable JavaScript to play.</noscript>
+          </div>}
+        </div>
         <div className={styles.legend}><span><i className={styles.organismKey}/> organisms</span><span><i className={styles.bondKey}/> actual active parent–daughter bond</span></div>
         <div className={styles.playControls}><button onClick={() => { setPlaying(v => !v); setScanning(false); }} disabled={ended} aria-label={playing ? scanning ? "Stop mutation search" : "Pause habitat" : generation ? "Resume habitat" : "Start habitat"}>{playing ? scanning ? "Stop search" : "Pause" : generation ? "Resume" : "Start"}</button><button onClick={() => { setPlaying(false); setScanning(false); advance(); }} disabled={ended}>Step 1 generation</button><span>{ended ? frame.world.outcome === "extinct" ? "Ended · population extinct" : "Ended · 180-generation observation complete" : scanning ? "Searching · ordinary speed · one generation per 0.9 s" : playing ? "Running · one generation per 0.9 s" : "Paused"}</span></div>
         <section className={styles.boardReadout} aria-label="Live bond and event details">
@@ -220,9 +233,12 @@ export default function BondHabitat() {
         <p className={styles.caveat}>Bond formation, native release, division and organism loss are separate observations. A split or release is not labeled successful reproduction.</p>
       </aside>
     </section>
+    </fieldset>
     </main>
+    <fieldset className={styles.controls} disabled={!ready}>
     <BondStudy currentIntent={() => habitatIntent.current} onVisit={adoptStudyFrame} />
     <BondCohort currentIntent={() => habitatIntent.current} onVisit={adoptCohortFrame} />
+    </fieldset>
     </>}
   </div>;
 }

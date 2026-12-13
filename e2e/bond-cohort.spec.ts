@@ -135,6 +135,10 @@ test("the latest replay request wins across cohort and study sections", async ({
   await page.goto("/experiment/bonds");
   const cohortButton = page.getByRole("button", { name: "Inspect at generation 90" });
   const studyButton = page.getByRole("button", { name: /After both pieces grew/ });
+  // DOM click() bypasses Playwright actionability; wait for both replay controls
+  // before dispatching the two competing actions in the same browser task.
+  await expect(cohortButton).toBeEnabled();
+  await expect(studyButton).toBeEnabled();
   await cohortButton.evaluate(button => {
     (button as HTMLButtonElement).click();
     const study = Array.from(document.querySelectorAll("button")).find(item => item.textContent?.includes("After both pieces grew"));
