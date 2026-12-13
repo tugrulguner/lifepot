@@ -39,6 +39,8 @@ for (const viewport of [{ width: 375, height: 844 }, { width: 390, height: 844 }
     await expect(panel).toContainText("52.2 → 63.9");
     await expect(panel).toContainText("↑");
     const boards = comparison.locator('figure canvas');
+    expect(await markerInk(boards.nth(1), 0x087046), 'net gain at the living subject').toBeGreaterThan(4);
+    expect(await markerInk(boards.first(), 0x087046)).toBe(0);
     expect(await markerInk(boards.nth(1)), 'feeding is painted at the selected cell').toBeGreaterThan(2);
     expect(await markerInk(boards.first()), 'do not copy the event into the other history').toBe(0);
     await expect(panel.getByText("How to read this follow")).toBeVisible();
@@ -55,6 +57,8 @@ for (const viewport of [{ width: 375, height: 844 }, { width: 390, height: 844 }
     await expect(panel).toContainText(/First native division recorded: newborn #4 produced #8 at generation 19\. Playback paused\./, { timeout: 15_000 });
     await expect(panel).toContainText("Parent #4 · cell 2404 (4, 48)");
     await expect(panel).toContainText("Newborn #8 · cell 2454 (4, 49)");
+    expect(await markerInk(boards.nth(1), 0xa13444), 'net loss at division despite a meal').toBeGreaterThan(4);
+    expect(await markerInk(boards.first(), 0xa13444)).toBe(0);
     for (const [color, y] of [[0x163f83, 2], [0x77265f, 3]]) {
       expect(await markerInk(boards.nth(1), color, 2, y)).toBeGreaterThan(20);
       expect(await markerInk(boards.first(), color, 2, y)).toBe(0);
@@ -99,11 +103,14 @@ test('a meal can coincide with falling energy and recorded death', async ({ page
   for (let i=start; i<42; i++) await button('Advance both 1 generation').click();
   const board = page.getByRole('region',{name:'Paired family histories'}).locator('figure canvas').nth(1);
   await expect(panel).toContainText('3.5 → 1.2'); await expect(panel).toContainText('↓');
+  expect(await markerInk(board, 0xa13444)).toBeGreaterThan(4);
   expect(await markerInk(board)).toBeGreaterThan(2);
   await button('Advance both 1 generation').click();
   await expect(panel).toContainText('cause: starvation'); await expect(panel).toContainText('Last stored energy 1.2');
   await expect(panel).toContainText('Energy at death 0.0');
   await expect(panel).not.toContainText('1.2 → 0.0');
+  expect(await markerInk(board, 0xa13444)).toBe(0);
+  expect(await markerInk(board, 0x633951)).toBeGreaterThan(4);
   await expect(panel).toContainText('Resource feeding event · cell 27');
   expect(await markerInk(board)).toBeGreaterThan(2);
   await button('Advance both 1 generation').click(); await expect(panel).toHaveCount(0);
