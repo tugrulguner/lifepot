@@ -8,8 +8,8 @@ function energyAt(frame: BondFrame, organismId: number): number | undefined {
   return cell < 0 ? undefined : frame.world.energy[cell];
 }
 
-function amount(value: number | undefined): string {
-  return value === undefined ? "—" : value.toFixed(1);
+function amount(value: number | undefined, digits = 1): string {
+  return value === undefined ? "—" : value.toFixed(digits);
 }
 
 export default function NewbornEventReadout({ follow, previous }: { follow: NewbornFollow; previous?: BondFrame }) {
@@ -17,6 +17,10 @@ export default function NewbornEventReadout({ follow, previous }: { follow: Newb
   const energy = energyAt(frame, follow.organismId);
   const previousEnergy = previous?.world.generation === frame.world.generation - 1 ? energyAt(previous, follow.organismId) : undefined;
   const delta = previousEnergy === undefined || energy === undefined ? undefined : energy - previousEnergy;
+  // Only expand precision when a real change would otherwise look like a tie.
+  const digits = delta !== undefined && delta !== 0 && amount(previousEnergy) === amount(energy) ? 2 : 1;
+  const before = amount(previousEnergy, digits);
+  const current = amount(energy, digits);
   const feeding = frame.world.events.find(event => event.kind === "feeding" && event.organismId === follow.organismId && event.generation === frame.world.generation);
   const death = frame.world.events.find(event => event.kind === "death" && event.organismId === follow.organismId && event.generation === frame.world.generation);
   const division = frame.world.events.find(event => event.kind === "birth" && event.parentId === follow.organismId && event.generation === frame.world.generation);
@@ -28,9 +32,11 @@ export default function NewbornEventReadout({ follow, previous }: { follow: Newb
       {death ? <>
         <span>Last stored energy <strong>{amount(previousEnergy)}</strong></span>
         <span>Energy at death <strong>{amount(death.energy)}</strong></span>
-      </> : <><span>Stored energy</span><strong>{amount(energy)}</strong></>}
+      </> : <><span>Stored energy</span><strong>{current}</strong></>}
       {delta !== undefined && <span className={delta >= 0 ? styles.energyUp : styles.energyDown}>
-        <b aria-hidden="true">{delta === 0 ? "→" : delta > 0 ? "↑" : "↓"}</b> {amount(previousEnergy)} → {amount(energy)}
+        <b aria-hidden="true">{delta === 0 ? "→" : delta > 0 ? "↑" : "↓"}</b> {delta !== 0 && before === current
+          ? `${delta > 0 ? "Up" : "Down"} by less than 0.01`
+          : `${before} → ${current}`}
       </span>}
     </div>
     {feeding && <div className={styles.feedingCue}>
