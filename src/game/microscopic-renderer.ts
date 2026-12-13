@@ -87,13 +87,14 @@ export function microscopicSprite(role:string|undefined,color:string,variant:num
 // world coordinates, so the generated grain/hatching remain spatially fixed.
 let texture: HTMLCanvasElement | undefined, overlay: HTMLCanvasElement | undefined;
 let resourceSource: Uint8Array | undefined, hazardSource: Uint8Array | undefined;
-let resourceView = "", hazardView = "";
-export function paintResourceField(c: CanvasRenderingContext2D, pad: number, cw: number, ch: number, width: number, height: number, resources: Uint8Array, hazards: Uint8Array, showHazards: boolean, camera = {x:25,y:25,span:50}) {
+let resourceView = "", hazardView = "", resourceTreatment = false;
+export function paintResourceField(c: CanvasRenderingContext2D, pad: number, cw: number, ch: number, width: number, height: number, resources: Uint8Array, hazards: Uint8Array, showHazards: boolean, camera = {x:25,y:25,span:50}, options: { reduceCosmeticGrain?: boolean } = {}) {
   if (typeof document === "undefined") return;
   const view = `${camera.x},${camera.y},${camera.span}`;
+  const reduceCosmeticGrain = options.reduceCosmeticGrain === true;
   const wrap = (n: number) => (n % 50 + 50) % 50;
   if (!texture) { texture = document.createElement("canvas"); texture.width = texture.height = 200; }
-  if (resourceSource !== resources || resourceView !== view) {
+  if (resourceSource !== resources || resourceView !== view || resourceTreatment !== reduceCosmeticGrain) {
     const ctx = texture.getContext("2d"); if (!ctx?.createImageData) return;
     const im = ctx.createImageData(200,200);
     for (let py=0;py<200;py++) for (let px=0;px<200;px++) {
@@ -129,10 +130,10 @@ export function paintResourceField(c: CanvasRenderingContext2D, pad: number, cw:
       // no independent spatial pattern is added to the resource measurements.
       const ridge=Math.max(-1,Math.min(1,(sedimentMean-relief)*3));
       const mineralChannels=4*q*(1-q)*(.75*aggregate + (21+7*q)*ridge);
-      const bedSignal=aggregate-mineralChannels;
+      const bedSignal=(aggregate-mineralChannels)*(reduceCosmeticGrain ? .35 : 1);
       im.data[i]=clamp(red-bedSignal+background);im.data[i+1]=clamp(green+bedSignal+background);im.data[i+2]=clamp(blue+background);im.data[i+3]=255;
     }
-    ctx.putImageData(im,0,0); resourceSource=resources; resourceView=view;
+    ctx.putImageData(im,0,0); resourceSource=resources; resourceView=view; resourceTreatment=reduceCosmeticGrain;
   }
   c.drawImage(texture,pad,pad,cw*50,ch*50);
   if (!showHazards) return;

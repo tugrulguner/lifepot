@@ -11,6 +11,7 @@ import type { DifferenceMetric, FamilyDifference } from "@/game/bond-first-diffe
 import type { MutationBirth, MutationFork } from "@/game/bond-mutation";
 import { beginNewbornFollow, advanceNewbornFollow } from "@/game/bond-newborn-follow";
 import type { NewbornFollow } from "@/game/bond-newborn-follow";
+import NewbornEventReadout from "./NewbornEventReadout";
 import styles from "./BondMutationFamily.module.css";
 
 const TICK_MS = 900;
@@ -32,7 +33,7 @@ function armOutcome(fork: MutationFork, observed: boolean) {
   const daughterAlive = aliveAt(arm.frame, fork.birth.daughter) >= 0;
   return { arm, daughterAlive };
 }
-function FamilyMacro({ fork, observed, highlightCell, highlightLabel, preBirth = false, subjectId, selectableId, onSelect }: { fork: MutationFork; observed: boolean; highlightCell?: number; highlightLabel?: string; preBirth?: boolean; subjectId?: number; selectableId?: number; onSelect?: () => void }) {
+function FamilyMacro({ fork, observed, highlightCell, highlightLabel, preBirth = false, subjectId, eventMarks, selectableId, onSelect }: { fork: MutationFork; observed: boolean; highlightCell?: number; highlightLabel?: string; preBirth?: boolean; subjectId?: number; eventMarks?: { parentAt: number; newbornAt: number; parentId: number; newbornId: number }; selectableId?: number; onSelect?: () => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const { arm } = armOutcome(fork, observed);
   const daughterAlive = !preBirth && aliveAt(arm.frame, fork.birth.daughter) >= 0;
@@ -99,11 +100,50 @@ function FamilyMacro({ fork, observed, highlightCell, highlightLabel, preBirth =
         const inset=.31/length;
         context.beginPath(); context.moveTo(left + (from.x + .5 + inset*dx) * cell, top + (from.y + .5 + inset*dy) * cell); context.lineTo(left + (to.x + .5 - inset*dx) * cell, top + (to.y + .5 - inset*dy) * cell); context.stroke();
       }
+      // Place the cue at the recorded feeding site, not at an assumed current position.
+      const meal = subjectId === undefined ? undefined : frame.world.events.find(e =>
+        e.kind === "feeding" && e.organismId === subjectId && e.generation === frame.world.generation);
+      if (meal) {
+        const dx = (meal.at % GRID_SIZE - center[0] + half + GRID_SIZE) % GRID_SIZE;
+        const dy = (Math.floor(meal.at / GRID_SIZE) - center[1] + half + GRID_SIZE) % GRID_SIZE;
+        if (dx < span && dy < span) {
+          context.save();
+          context.translate(left + (dx + .80) * cell, top + (dy + .21) * cell);
+          const size = Math.max(7, cell * .22);
+          context.scale(size, size);
+          context.beginPath(); context.arc(0, 0, 1, 0, Math.PI * 2);
+          context.fillStyle = "#005d58"; context.fill(); context.strokeStyle = "#fffbed";
+          context.lineWidth = .18; context.stroke();
+          // A white inward chevron and grain: a feeding event, not an energy-gain arrow.
+          context.beginPath(); context.moveTo(-.57, -.38); context.lineTo(-.15, 0); context.lineTo(-.57, .38);
+          context.lineWidth = .25; context.lineCap = "round"; context.lineJoin = "round"; context.stroke();
+          context.beginPath(); context.arc(.38, 0, .23, 0, Math.PI * 2); context.fillStyle = "#fffbed"; context.fill();
+          context.restore();
+        }
+      }
+      if (eventMarks) {
+        const marker = (at: number, shape: "parent" | "newborn") => {
+          let dx = at % GRID_SIZE - center[0], dy = Math.floor(at / GRID_SIZE) - center[1];
+          if (dx > GRID_SIZE / 2) dx -= GRID_SIZE; if (dx < -GRID_SIZE / 2) dx += GRID_SIZE;
+          if (dy > GRID_SIZE / 2) dy -= GRID_SIZE; if (dy < -GRID_SIZE / 2) dy += GRID_SIZE;
+          const x = dx + half, y = dy + half;
+          if (x < 0 || x >= span || y < 0 || y >= span) return;
+          const cx = left + (x + .23) * cell, cy = top + (y + .76) * cell, radius = Math.max(7, cell * .22);
+          context.save(); context.strokeStyle = shape === "parent" ? "#163f83" : "#77265f";
+          context.fillStyle = "#fffdf0"; context.lineWidth = Math.max(3, cell * .1);
+          context.beginPath();
+          if (shape === "parent") { context.moveTo(cx, cy-radius); context.lineTo(cx+radius, cy); context.lineTo(cx, cy+radius); context.lineTo(cx-radius, cy); context.closePath(); }
+          else { for (let i=0;i<10;i++){const angle=-Math.PI/2+i*Math.PI/5, r=i%2===0?radius:radius*.48; const px=cx+Math.cos(angle)*r,py=cy+Math.sin(angle)*r; if(i===0)context.moveTo(px,py);else context.lineTo(px,py);} context.closePath(); }
+          context.fill(); context.stroke(); context.restore();
+        };
+        marker(eventMarks.parentAt, "parent");
+        marker(eventMarks.newbornAt, "newborn");
+      }
     };
     draw();
     const observer = new ResizeObserver(draw); observer.observe(canvas);
     return () => observer.disconnect();
-  }, [frame, centerAt, arm.livingDescendants, fork.birth.daughter, highlightCell, preBirth, observed, subjectId]);
+  }, [frame, centerAt, arm.livingDescendants, fork.birth.daughter, highlightCell, preBirth, observed, subjectId, eventMarks]);
 
   return <figure className={styles.macro}>
     <figcaption>{preBirth ? "Shared native frame" : observed ? "Observed change" : "Parent value instead"}<span>generation {frame.world.generation}</span></figcaption>
@@ -136,6 +176,7 @@ export default function BondMutationFamily({ birth, before, pausedGeneration, on
   const [result, setResult] = useState<{ previous: MutationFork; difference: FamilyDifference } | null>(null);
   const [rewindNote, setRewindNote] = useState("");
   const [newbornFollow, setNewbornFollow] = useState<{ branch: "observed" | "unchanged"; state: NewbornFollow } | null>(null);
+  const [followPreviousFrame, setFollowPreviousFrame] = useState<BondFrame | undefined>();
   const searchToken = useRef(0);
   const followPanelRef = useRef<HTMLElement>(null);
   const followingId = newbornFollow?.state.organismId;
@@ -149,6 +190,7 @@ export default function BondMutationFamily({ birth, before, pausedGeneration, on
       const next = stepMutationFork(fork);
       setFork(next);
       if (newbornFollow?.state.status === "following") {
+        setFollowPreviousFrame(newbornFollow.state.frame);
         const state = advanceNewbornFollow(newbornFollow.state, next[newbornFollow.branch].frame, next.ended);
         setNewbornFollow({ branch: newbornFollow.branch, state });
         if (state.status !== "following") setPlaying(false);
@@ -221,8 +263,14 @@ export default function BondMutationFamily({ birth, before, pausedGeneration, on
   const startFollowing = () => {
     if (!followedBranch || !followedArm || !newbornTarget) return;
     setNewbornFollow({ branch: followedBranch, state: beginNewbornFollow(followedArm.frame, newbornTarget, fork.ended) });
+    setFollowPreviousFrame(undefined);
     setPlaying(!fork.ended); setRewindNote(""); setNotice("");
   };
+  const followDivision = newbornFollow?.state.frame.world.events.find(event => event.kind === "birth" && event.parentId === newbornFollow.state.organismId && event.generation === newbornFollow.state.generation);
+  const followParentCell = newbornFollow ? aliveAt(newbornFollow.state.frame, newbornFollow.state.organismId) : -1;
+  const followEventMarks = newbornFollow && followDivision && followParentCell >= 0
+    ? { parentAt: followParentCell, newbornAt: followDivision.at, parentId: newbornFollow.state.organismId, newbornId: followDivision.organismId }
+    : undefined;
   const highlightCell = newbornFollow ? newbornFollow.state.cell : difference?.cell ?? (rewindNote ? result?.difference.cell : undefined);
   const branchHighlightLabel = (observed: boolean) => {
     if (difference?.metric !== "births") return difference?.metric === "attachment" ? "focal birth attachment site" : undefined;
@@ -249,12 +297,13 @@ export default function BondMutationFamily({ birth, before, pausedGeneration, on
         {newbornFollow.state.status === "dead" && <span>Native death event recorded at generation {newbornFollow.state.generation}{newbornFollow.state.deathCause ? ` · cause: ${newbornFollow.state.deathCause}` : ""}. Playback paused.</span>}
         {newbornFollow.state.status === "paired-stop" && <span>Paired native stop at generation {newbornFollow.state.generation}; no fate for this newborn was established. Playback paused.</span>}
       </div>
+      <NewbornEventReadout follow={newbornFollow.state} previous={followPreviousFrame} />
       {newbornFollow.state.status === "following" && <button onClick={() => setPlaying(value => !value)}>{playing ? "Pause newborn follow" : "Resume newborn follow at 1×"}</button>}
       <button onClick={() => { setPlaying(false); setNewbornFollow(null); setNotice("Returned to paired histories; the newborn follow is no longer active."); }}>Return to paired histories</button>
     </section>}
     <div className={styles.pairs}>
-      <FamilyMacro fork={fork} observed highlightCell={highlightCell} highlightLabel={branchHighlightLabel(true)} preBirth={preBirth} selectableId={!newbornFollow && followedBranch === "observed" ? newbornTarget?.organismId : undefined} onSelect={startFollowing} subjectId={newbornFollow?.branch === "observed" ? newbornFollow.state.organismId : undefined} />
-      <FamilyMacro fork={fork} observed={false} highlightCell={highlightCell} highlightLabel={branchHighlightLabel(false)} preBirth={preBirth} selectableId={!newbornFollow && followedBranch === "unchanged" ? newbornTarget?.organismId : undefined} onSelect={startFollowing} subjectId={newbornFollow?.branch === "unchanged" ? newbornFollow.state.organismId : undefined} />
+      <FamilyMacro fork={fork} observed highlightCell={highlightCell} highlightLabel={branchHighlightLabel(true)} preBirth={preBirth} selectableId={!newbornFollow && followedBranch === "observed" ? newbornTarget?.organismId : undefined} onSelect={startFollowing} subjectId={newbornFollow?.branch === "observed" ? newbornFollow.state.organismId : undefined} eventMarks={newbornFollow?.branch === "observed" ? followEventMarks : undefined} />
+      <FamilyMacro fork={fork} observed={false} highlightCell={highlightCell} highlightLabel={branchHighlightLabel(false)} preBirth={preBirth} selectableId={!newbornFollow && followedBranch === "unchanged" ? newbornTarget?.organismId : undefined} onSelect={startFollowing} subjectId={newbornFollow?.branch === "unchanged" ? newbornFollow.state.organismId : undefined} eventMarks={newbornFollow?.branch === "unchanged" ? followEventMarks : undefined} />
     </div>
     {difference && !newbornFollow && <div ref={resultRef} className={styles.difference} role="group" aria-label="First family difference" aria-live="polite">
       <strong>{difference.metric === "attachment" ? "Attachment differed at the focal birth" : "First unequal family-birth count"} · generation {difference.generation}</strong>

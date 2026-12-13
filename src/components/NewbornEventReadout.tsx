@@ -1,0 +1,53 @@
+import type { BondFrame } from "@/game/bond-contract";
+import { GRID_SIZE } from "@/game/world";
+import type { NewbornFollow } from "@/game/bond-newborn-follow";
+import styles from "./BondMutationFamily.module.css";
+
+function organismCell(frame: BondFrame, organismId: number): number {
+  for (let at = 0; at < frame.world.organismId.length; at++) {
+    if (frame.world.occupied[at] && frame.world.organismId[at] === organismId) return at;
+  }
+  return -1;
+}
+
+function energyAt(frame: BondFrame, organismId: number): number | undefined {
+  const cell = organismCell(frame, organismId);
+  if (cell >= 0) return frame.world.energy[cell];
+  return frame.world.events.find(event => event.kind === "death" && event.organismId === organismId && event.generation === frame.world.generation)?.energy;
+}
+
+function amount(value: number | undefined): string {
+  return value === undefined ? "—" : value.toFixed(1);
+}
+
+export default function NewbornEventReadout({ follow, previous }: { follow: NewbornFollow; previous?: BondFrame }) {
+  const frame = follow.frame;
+  const energy = energyAt(frame, follow.organismId);
+  const previousEnergy = previous?.world.generation === frame.world.generation - 1 ? energyAt(previous, follow.organismId) : undefined;
+  const delta = previousEnergy === undefined || energy === undefined ? undefined : energy - previousEnergy;
+  const feeding = frame.world.events.find(event => event.kind === "feeding" && event.organismId === follow.organismId && event.generation === frame.world.generation);
+  const division = frame.world.events.find(event => event.kind === "birth" && event.parentId === follow.organismId && event.generation === frame.world.generation);
+  const parentCell = division ? organismCell(frame, follow.organismId) : -1;
+  const newbornCell = division?.at ?? -1;
+  const cellLabel = (cell: number) => cell < 0 ? "unavailable" : `${cell} (${cell % GRID_SIZE}, ${Math.floor(cell / GRID_SIZE)})`;
+  return <div className={styles.eventReadout} aria-label="Native newborn event readout">
+    <div className={styles.energyReadout} aria-live="polite">
+      <span>Native energy</span>
+      <strong>{amount(energy)}</strong>
+      {delta !== undefined && <span className={delta >= 0 ? styles.energyUp : styles.energyDown}>
+        <b aria-hidden="true">{delta === 0 ? "→" : delta > 0 ? "↑" : "↓"}</b> {amount(previousEnergy)} → {amount(energy)}
+      </span>}
+    </div>
+    {feeding && <div className={styles.feedingCue}>
+      <i aria-hidden="true">›•</i><span>{feeding.source === "prey" ? "Prey" : "Resource"} feeding event · cell {feeding.at} ({feeding.at % GRID_SIZE}, {Math.floor(feeding.at / GRID_SIZE)})</span>
+    </div>}
+    {division && <div className={styles.divisionCue}>
+      <span className={styles.parentShape} aria-hidden="true">◇</span><span>Parent #{follow.organismId} · cell {cellLabel(parentCell)}</span>
+      <span className={styles.newbornShape} aria-hidden="true">✦</span><span>Newborn #{division.organismId} · cell {cellLabel(newbornCell)}</span>
+    </div>}
+    <details className={styles.followDetails}>
+      <summary>How to read this follow</summary>
+      <p>Markers identify native organisms only on the branch being followed. Feeding is an event at a site, not proof of a net energy gain. Energy direction compares this organism’s native energy in consecutive frames. Birth and death cues describe only events recorded in the displayed generation.</p>
+    </details>
+  </div>;
+}
