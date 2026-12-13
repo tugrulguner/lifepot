@@ -41,7 +41,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        # The first shard includes the long-running habitat and replay journeys.
+        shard: [1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@v7
       - name: Trust this mounted checkout
