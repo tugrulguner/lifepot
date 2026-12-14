@@ -2,36 +2,36 @@ import assert from "node:assert/strict";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
 
 const require = createRequire(import.meta.url);
 
-test("the scoped patched glob preserves the OpenNext minifier's wildcard API", async t => {
-  const coreRequire = createRequire(require.resolve("@node-minify/core"));
-  // Older affected glob versions do not export their package.json subpath.
-  let version;
-  for (let directory = dirname(coreRequire.resolve("glob")); directory !== dirname(directory); directory = dirname(directory)) {
-    try {
-      const metadata = JSON.parse(await readFile(join(directory, "package.json"), "utf8"));
-      if (metadata.name === "glob") { version = metadata.version; break; }
-    } catch (error) {
-      if (error.code !== "ENOENT") throw error;
-    }
-  }
-  assert.ok(version, "Could not locate the resolved glob package metadata");
-  const [major, minor] = version.split(".").map(Number);
-  assert.equal(major, 10);
-  assert.ok(minor >= 5, `Expected patched glob 10.x, received ${version}`);
+const adapter = createRequire(require.resolve("@opennextjs/cloudflare"));
+const builder = createRequire(adapter.resolve("@opennextjs/aws/build.js"));
 
+test("the adapter and minifier resolve patched glob and Terser versions", () => {
+  // Resolve from the consumers: the root copy need not be the one they load.
+  const compressor = createRequire(builder.resolve("@node-minify/terser"));
+  const glob = adapter("glob/package.json").version;
+  const terser = compressor("terser/package.json").version;
+  const [gm, gn, gp] = glob.split(".").map(Number);
+  const [tm, tn, tp] = terser.split(".").map(Number);
+  assert.ok(gm === 14 && (gn > 0 || (gn === 0 && gp >= 6)), `Expected patched glob 14.x, received ${glob}`);
+  assert.ok(tm === 5 && (tn > 51 || (tn === 51 && tp >= 3)), `Expected patched Terser 5.x, received ${terser}`);
+});
+
+test("the OpenNext minifier expands wildcards and compresses both inputs", async t => {
+  const { minify } = builder("@node-minify/core");
+  const { terser } = builder("@node-minify/terser");
   const directory = await mkdtemp(join(tmpdir(), "lifepot-minifier-"));
   t.after(() => rm(directory, { recursive: true, force: true }));
   await writeFile(join(directory, "input-a.js"), "globalThis.lifePotA = 6;");
   await writeFile(join(directory, "input-b.js"), "globalThis.lifePotB = 7;");
   const output = join(directory, "output.js");
-  await require("@node-minify/core")({
-    compressor: require("@node-minify/terser"),
+  await minify({
+    compressor: terser,
     input: join(directory, "input-*.js"),
     output,
   });
