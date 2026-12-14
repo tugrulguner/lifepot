@@ -201,6 +201,8 @@ export default function BondHabitat() {
           <canvas inert={!ready} ref={canvasRef} className={styles.board} role="application" tabIndex={0} aria-label="50 by 50 habitat board; click an organism to follow its bonded family, or use arrow keys to move to an occupied neighbor" data-focus-organism-ids={focusIds.join(",")} data-mutation-daughter-id={mutationMarker ?? ""} onClick={selectBoardCell} onKeyDown={moveBoardFocus} />
           {!ready && <div className={styles.preparing} role="status">
             <span>Preparing habitat…</span>
+            {/* A native document request still works if the app scripts never arrive. */}
+            <a href="">Reload habitat</a>
             <noscript>Enable JavaScript to play.</noscript>
           </div>}
         </div>

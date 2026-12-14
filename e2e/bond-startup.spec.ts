@@ -72,6 +72,38 @@ for (const phone of [false, true]) {
   });
 }
 
+test("a failed script download leaves a keyboard retry that opens a paused habitat", async ({ page }) => {
+  const scripts = "**/_next/static/**/*.js*";
+  let failed = 0;
+  await page.route(scripts, route => {
+    failed++;
+    return route.abort("failed");
+  });
+  await page.goto("/experiment/bonds");
+  expect(failed).toBeGreaterThan(0);
+  const seed = page.getByLabel("Experiment seed");
+  const retry = page.getByRole("link", { name: "Reload habitat" });
+  await expect(seed).toBeDisabled();
+  await expect(retry).toBeVisible();
+  await page.getByRole("link", { name: /LifePot home/ }).focus();
+  await page.keyboard.press("Tab");
+  await expect(retry).toBeFocused();
+
+  await page.unroute(scripts);
+  const original = page.url();
+  const [navigation] = await Promise.all([
+    page.waitForEvent("request", request => request.isNavigationRequest() && request.frame() === page.mainFrame()),
+    page.keyboard.press("Enter"),
+  ]);
+  expect(navigation.url()).toBe(original);
+  await expect(seed).toBeEditable();
+  await expect(retry).toHaveCount(0);
+  await expect(page.getByText("Habitat · generation 0 / 180", { exact: true })).toBeVisible();
+  await expect(page.getByText("Paused", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Step 1 generation" }).click();
+  await expect(page.getByText("Habitat · generation 1 / 180", { exact: true })).toBeVisible();
+});
+
 test.describe("without scripting", () => {
   test.use({ javaScriptEnabled: false, viewport: { width: 375, height: 667 } });
   test("explains how to play rather than promising a load that cannot finish", async ({ page }) => {
@@ -81,6 +113,7 @@ test.describe("without scripting", () => {
     await expect(fallback).toBeVisible();
     await expect(fallback).toHaveText("Enable JavaScript to play.", { useInnerText: true });
     await expect(page.getByText("Preparing habitat…", { exact: true })).not.toBeVisible();
+    await expect(page.getByRole("link", { name: "Reload habitat", includeHidden: true })).toBeHidden();
     await expect(page.getByLabel("Experiment seed")).toBeDisabled();
     await expect(page.getByRole("link", { name: /LifePot home/ })).toBeVisible();
   });

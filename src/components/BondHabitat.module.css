@@ -21,4 +21,13 @@
   .preparing::before { animation:focusLens 1.6s ease-in-out infinite alternate }
 }
 @keyframes focusLens { to { border-color:#9deacaa8; box-shadow:0 0 0 5px #85eaca10, inset 0 0 26px #9deaca24 } }
-@media (scripting: none) { .preparing span { display:none } }
+.preparing a {
+  display:grid; place-items:center; min-height:42px; padding-inline:12px;
+  color:#b7eddb; font-size:14px; text-underline-offset:4px;
+}
+.preparing a:focus-visible { outline:2px solid currentColor; border-radius:6px }
+@media (max-height:700px) {
+  .preparing { gap:6px }
+  .preparing::before { width:64px }
+}
+@media (scripting: none) { .preparing span, .preparing a { display:none } }
