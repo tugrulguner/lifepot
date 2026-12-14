@@ -1,42 +1,34 @@
 # Dependency security and Worker compatibility
 
-Next.js and its Cloudflare adapter must be qualified together. This update pairs
-Next **16.4.3** with `@opennextjs/cloudflare` **1.20.13**. The older adapter cannot
-bootstrap Next's `preview-props.json` manifest: prepared pages can look healthy
-while missing routes and API handlers fail with HTTP 500.
+Use Node.js 22.19.0 or later in the 22.x line for the locked toolchain.
+Qualify Next.js **16.4.6** with `@opennextjs/cloudflare` **1.21.0** and
+Wrangler **4.173.1**. A prepared page alone does not prove that Next's
+`preview-props.json` manifest loads on dynamic Worker requests.
 
 ## Narrow build-tool override
 
-The adapter selects `@opennextjs/aws@4.1.12`, which selects the 9.x minifier.
-`@node-minify/core@9.0.2` pins **glob 10.3.3** exactly. That version is affected by
-[GHSA-5j98-mcp5-4vw2](https://github.com/advisories/GHSA-5j98-mcp5-4vw2);
-the patched 10.x minimum is **10.5.0**. No patched core release satisfies the
-upstream 9.x range at the time of this update. Moving the parent to core 11.x
-would bypass a different major-version contract.
+The adapter now uses glob 14.x directly (patched from 14.0.6) and selects
+`@opennextjs/aws@4.3.0`. The builder uses `@node-minify/core@10.5.0`, whose
+utilities expand wildcards via fast-glob. The former glob 10.x override for
+core 9.0.2 no longer applies.
 
-The manifest therefore overrides **only the glob child of core 9.0.2** to
-`^10.5.0`. Other glob consumers, including the adapter's 13.x dependency, retain
-their own versions. This deliberately replaces the parent's exact vulnerable
-pin with a patched version in the same glob major; it is not claimed to satisfy
-that original exact pin without npm's override mechanism.
+`@node-minify/terser@10.5.0` pins Terser **5.46.0**. This is affected by
+[GHSA-6jpm-p5cq-9q44](https://github.com/advisories/GHSA-6jpm-p5cq-9q44).
+The npm override replaces that exact pin **only for this parent version**
+with `^5.51.3` (locked to **5.51.4**). This intentionally departs from the
+original pin within Terser 5, rather than forcing an incompatible minifier
+major onto the builder. Remove the override when the builder's supported
+compressor resolves a patched Terser natively. Recheck both the resolved
+versions and wildcard compression of the trusted fixtures in
+`scripts/dependency-compat.test.mjs` on each upgrade.
 
-The advisory concerns glob's CLI `-c`/`--cmd` shell-execution path, not ordinary
-`globSync` library use. The minifier uses the latter. This update removes the
-known vulnerable dependency rather than claiming a demonstrated public-game
-command-injection exploit. `scripts/dependency-compat.test.mjs` verifies the
-resolved patched major/minor and exercises real wildcard expansion plus Terser
-compression of trusted fixtures through the actual minifier API.
+## Other dependency paths
 
-Remove or revise the override and its compatibility assertion when a reviewed
-adapter/minifier parent uses a patched dependency natively. Do not downgrade the
-adapter merely to make an audit pass without rechecking Next compatibility.
-
-## Other patched transitive dependencies
-
-The npm-generated lock also selects **body-parser 2.4.0** and **qs 6.17.0** within
-their declared parent ranges. No new direct application dependency is added for
-either package. These address the remaining known body-parser/qs advisories;
-future registry findings still require a fresh audit.
+The lock updates DOMPurify through PostHog, cross-spawn through lint and
+build tools, and minimatch through the adapter's glob and typescript-eslint.
+Wrangler brings a newer Miniflare; both Miniflare and jsdom resolve ws 8.23.1.
+These are dependency updates, not evidence of an exploit in a running game.
+Recheck the full lock and GitHub alerts at release time.
 
 ## Required checks
 

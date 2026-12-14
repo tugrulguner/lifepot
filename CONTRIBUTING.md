@@ -18,7 +18,7 @@ Open an issue before implementing a new public contract, model capability, ecolo
 
 Requirements:
 
-- Node.js 22;
+- Node.js 22.19.0 or later in the 22.x line (required by Wrangler and Miniflare);
 - npm;
 - Chromium for Playwright acceptance tests.
 
